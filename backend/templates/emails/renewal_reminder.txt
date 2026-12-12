@@ -1,0 +1,6 @@
+Your {{ app_name }} plan renews on {{ subscription.current_period_end|date:"j M Y" }}
+Hi,
+
+{{ organization.name }}'s {{ subscription.price.plan.name }} plan renews on {{ subscription.current_period_end|date:"j M Y" }}. We'll charge {{ subscription.price.currency }} {% widthratio subscription.price.amount 100 1 %} to the card ending {{ subscription.card_last4 }}.
+
+Manage your plan: {{ frontend_url }}/settings/billing

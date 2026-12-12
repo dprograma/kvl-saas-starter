@@ -1,0 +1,9 @@
+Payment received: {{ payment.price.plan.name }} plan
+Hi,
+
+We received {{ payment.currency }} {% widthratio payment.amount 100 1 %} for the {{ payment.price.plan.name }} plan ({{ payment.get_purpose_display|lower }}) for {{ organization.name }}.
+
+Reference: {{ payment.reference }}
+Date: {{ payment.paid_at|date:"j M Y, H:i" }}
+
+View your billing history: {{ frontend_url }}/settings/billing

@@ -1,0 +1,8 @@
+Action needed: your {{ app_name }} payment failed
+Hi,
+
+We couldn't charge the card ending {{ subscription.card_last4|default:"on file" }} for {{ organization.name }}'s {{ subscription.price.plan.name }} plan.
+Reason: {{ payment.failure_reason }}
+
+We'll try again on {{ subscription.next_retry_at|date:"j M Y" }}. To avoid losing access, pay now or use a different card:
+{{ frontend_url }}/settings/billing
