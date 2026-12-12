@@ -3,9 +3,7 @@
 A production-ready starting point for subscription software sold to African businesses:
 Django REST API + Next.js, with Paystack and Flutterwave billing that renews, retries and reminds on its own.
 
-> Work in progress: the backend is done and tested; the Next.js frontend is next.
-
-## What's inside (backend)
+## What's inside
 
 - **Auth:** email + password, Google sign-in, JWT with refresh rotation and logout, email verification, password reset.
 - **Organisations:** each customer is an organisation with owner, admin and member roles, email invitations, and safe ownership rules.
@@ -16,6 +14,7 @@ Django REST API + Next.js, with Paystack and Flutterwave billing that renews, re
   - Plan changes at next renewal, cancel at period end, resume, pay-now after a failed charge, card update with an instant refund.
   - Signed, de-duplicated webhooks; card tokens encrypted at rest; amount checks on every payment.
   - `HasActiveSubscription` and `requires_feature("api")` permissions to gate your own features.
+- **Frontend (Next.js 15, Tailwind):** landing page with live pricing, sign in / sign up with Google, email verification, password reset, invitations, dashboard with trial and failed-payment banners, team management, billing (checkout, plan change, cancel/resume, pay now, card update, payment history), profile.
 - **Ops:** Docker Compose (Postgres, Redis, API, Celery worker and beat), Django admin for plans, subscriptions and payments.
 
 ## Quick start
@@ -26,11 +25,24 @@ docker compose up --build
 docker compose exec api python manage.py createsuperuser
 ```
 
-API at http://localhost:8000/api/, admin at http://localhost:8000/admin/.
+App at http://localhost:3000, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/.
 
 Point your gateway webhooks at:
 - Paystack: `https://your-domain/api/billing/webhooks/paystack/`
 - Flutterwave: `https://your-domain/api/billing/webhooks/flutterwave/` (set the same secret hash as `FLUTTERWAVE_WEBHOOK_HASH`)
+
+## Local development without Docker
+
+```bash
+# API
+cd backend && python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+DJANGO_DEBUG=1 python manage.py migrate && DJANGO_DEBUG=1 python manage.py seed_plans
+DJANGO_DEBUG=1 python manage.py runserver
+
+# Web (new terminal)
+cd frontend && cp .env.example .env.local && npm install && npm run dev
+```
 
 ## Running tests
 
