@@ -1,0 +1,9 @@
+You're invited to join {{ organization.name }} on {{ app_name }}
+Hi,
+
+{{ inviter.full_name|default:inviter.email }} invited you to join {{ organization.name }} on {{ app_name }}.
+
+Accept the invitation here:
+{{ link }}
+
+The invitation expires in 7 days.

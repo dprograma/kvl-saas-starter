@@ -1,0 +1,6 @@
+Your {{ app_name }} subscription has ended
+Hi,
+
+{{ organization.name }}'s subscription has ended, so paid features are now off.
+
+Choose a plan to continue: {{ frontend_url }}/settings/billing
