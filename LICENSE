@@ -1,21 +1,77 @@
-MIT License
+KVL SaaS Starter — Software Licence
+Copyright (c) 2026 KVL Systems and Solutions Limited. All rights reserved.
 
-Copyright (c) 2026 Kennedy Egwuda
+This software (the "Software") is sold, not given away. By downloading, copying or
+using it you agree to these terms. If you do not agree, do not use the Software.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. LICENCE TYPES
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   Your purchase receipt states which licence you bought.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   (a) Personal Licence: you may use the Software to build ONE (1) End Product,
+       for yourself or for one client.
+
+   (b) Commercial Licence: you may use the Software to build an UNLIMITED number
+       of End Products, for yourself and for your clients, including hosted
+       software-as-a-service products that charge subscription fees.
+
+   An "End Product" is a website, application or service built with the
+   Software whose main value is something other than the Software itself.
+
+2. WHAT YOU MAY DO (both licences)
+
+   - Use, copy and modify the Software as needed to build and run your End Products.
+   - Deploy End Products on as many servers and environments as they need.
+   - Charge your own customers to use your End Products.
+   - Let your employees and contractors work on the Software for your End Products.
+
+3. WHAT YOU MAY NOT DO
+
+   - Resell, sublicense, share, publish or give away the Software or any substantial
+     part of its source code, modified or not, whether free or paid.
+   - Sell or distribute it as a starter kit, boilerplate, template, theme, script
+     or similar product, or use it to build one that competes with the Software.
+   - Put the source code in a public repository or any place others can download it.
+   - Remove or alter this licence or the copyright notices in the source files.
+   - Transfer your licence to someone else without written permission from
+     KVL Systems and Solutions Limited.
+
+   A client who receives an End Product you built may use and modify that End
+   Product's code for that End Product only, under these same restrictions.
+
+4. THIRD-PARTY COMPONENTS
+
+   The Software depends on open-source packages (for example Django, Next.js and
+   React) that keep their own licences. Nothing here changes those licences.
+
+5. UPDATES AND SUPPORT
+
+   Updates and support are provided as described on the page where you bought the
+   Software. KVL Systems and Solutions Limited has no other obligation to provide them.
+
+6. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NON-INFRINGEMENT. You are responsible for reviewing, testing and
+   securing any End Product you deploy, including its handling of payments and
+   personal data and its compliance with the laws that apply to you.
+
+7. LIMITATION OF LIABILITY
+
+   To the fullest extent permitted by law, KVL Systems and Solutions Limited will
+   not be liable for any indirect, incidental or consequential damages, or for lost
+   profits, revenue or data, arising from the Software. Its total liability will
+   not exceed the amount you paid for your licence.
+
+8. TERMINATION
+
+   This licence ends automatically if you break its terms. You must then stop using
+   the Software and delete all copies, except End Products already delivered to
+   clients in good faith before the breach.
+
+9. GOVERNING LAW
+
+   These terms are governed by the laws of the Federal Republic of Nigeria.
+
+Questions or extended licensing: contact KVL Systems and Solutions Limited.
