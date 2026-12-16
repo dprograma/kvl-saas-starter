@@ -64,3 +64,7 @@ pytest
 | Auth | `POST /api/auth/register/`, `login/`, `google/`, `refresh/`, `logout/`, `verify-email/`, `password/reset/`, `password/reset/confirm/`, `password/change/`; `GET/PATCH /api/auth/me/` |
 | Organisations | `GET/POST /api/orgs/`; `/api/orgs/{id}/`, `members/`, `invitations/`, `leave/`; `/api/orgs/invitations/{token}/accept/` |
 | Billing | `GET /api/billing/plans/`; `/api/billing/{org}/subscription/`, `checkout/`, `verify/`, `change-plan/`, `cancel/`, `resume/`, `pay-now/`, `update-card/`, `payments/` |
+
+## Licence
+
+Commercial software by KVL Systems and Solutions Limited. See [LICENSE](LICENSE): a Personal licence covers one end product, a Commercial licence covers unlimited end products. Reselling or redistributing the source code is not allowed.
