@@ -1,0 +1,18 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# Django: API, admin, and its static files
+	@backend path /api/* /admin/* /static/*
+	handle @backend {
+		reverse_proxy api:8000
+	}
+
+	# Everything else: the Next.js app
+	handle {
+		reverse_proxy web:3000
+	}
+}
