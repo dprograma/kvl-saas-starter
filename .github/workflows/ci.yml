@@ -10,6 +10,15 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install -r requirements-dev.txt
       - run: pytest
+  backend-image:
+    # Builds the production image with only requirements.txt, so missing runtime
+    # dependencies (hidden locally by dev packages) fail here instead of in Docker.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kvl-api backend
+      - name: Celery can load its Redis transport
+        run: docker run --rm -e DJANGO_DEBUG=1 kvl-api python -c "import django, os; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); django.setup(); from config.celery import app; app.connection().transport_cls; import kombu.transport.redis; print('ok')"
   frontend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
