@@ -1,0 +1,114 @@
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which environment to deploy
+        type: choice
+        options: [demo, production]
+        default: demo
+  # Once the demo deploys cleanly, uncomment to redeploy the demo on every merge to main:
+  # push:
+  #   branches: [main]
+
+concurrency: deploy-${{ inputs.environment || 'demo' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Secrets and variables come from Settings -> Environments -> <name>.
+    environment: ${{ inputs.environment || 'demo' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write .env from environment secrets
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          DEFAULT_FROM_EMAIL: ${{ vars.DEFAULT_FROM_EMAIL }}
+          EMAIL_HOST: ${{ vars.EMAIL_HOST }}
+          EMAIL_PORT: ${{ vars.EMAIL_PORT }}
+          EMAIL_HOST_USER: ${{ vars.EMAIL_HOST_USER }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          BILLING_TRIAL_DAYS: ${{ vars.BILLING_TRIAL_DAYS }}
+          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          BILLING_TOKEN_KEY: ${{ secrets.BILLING_TOKEN_KEY }}
+          PAYSTACK_SECRET_KEY: ${{ secrets.PAYSTACK_SECRET_KEY }}
+          PAYSTACK_PUBLIC_KEY: ${{ secrets.PAYSTACK_PUBLIC_KEY }}
+          FLUTTERWAVE_SECRET_KEY: ${{ secrets.FLUTTERWAVE_SECRET_KEY }}
+          FLUTTERWAVE_PUBLIC_KEY: ${{ secrets.FLUTTERWAVE_PUBLIC_KEY }}
+          FLUTTERWAVE_WEBHOOK_HASH: ${{ secrets.FLUTTERWAVE_WEBHOOK_HASH }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
+        run: |
+          for name in DOMAIN ACME_EMAIL DJANGO_SECRET_KEY POSTGRES_PASSWORD BILLING_TOKEN_KEY PAYSTACK_SECRET_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set for this environment"; exit 1; fi
+          done
+          umask 077
+          {
+            echo "DOMAIN=$DOMAIN"
+            echo "ACME_EMAIL=$ACME_EMAIL"
+            echo "APP_NAME=${APP_NAME:-KVL SaaS}"
+            echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID"
+            echo "DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY"
+            echo "POSTGRES_PASSWORD=$POSTGRES_PASSWORD"
+            echo "BILLING_TOKEN_KEY=$BILLING_TOKEN_KEY"
+            echo "BILLING_TRIAL_DAYS=${BILLING_TRIAL_DAYS:-14}"
+            echo "PAYSTACK_SECRET_KEY=$PAYSTACK_SECRET_KEY"
+            echo "PAYSTACK_PUBLIC_KEY=$PAYSTACK_PUBLIC_KEY"
+            echo "FLUTTERWAVE_SECRET_KEY=$FLUTTERWAVE_SECRET_KEY"
+            echo "FLUTTERWAVE_PUBLIC_KEY=$FLUTTERWAVE_PUBLIC_KEY"
+            echo "FLUTTERWAVE_WEBHOOK_HASH=$FLUTTERWAVE_WEBHOOK_HASH"
+            if [ -n "$EMAIL_HOST" ]; then
+              echo "EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend"
+              echo "EMAIL_HOST=$EMAIL_HOST"
+              echo "EMAIL_PORT=${EMAIL_PORT:-587}"
+              echo "EMAIL_HOST_USER=$EMAIL_HOST_USER"
+              echo "EMAIL_HOST_PASSWORD=$EMAIL_HOST_PASSWORD"
+            fi
+            echo "DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL:-no-reply@$DOMAIN}"
+          } > .env.deploy
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload code and .env
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy" \
+            --exclude .git --exclude node_modules --exclude .next --exclude '.env*' \
+            ./ "$USER@$HOST:/opt/kvl/"
+          scp -i ~/.ssh/deploy .env.deploy "$USER@$HOST:/opt/kvl/.env"
+          ssh -i ~/.ssh/deploy "$USER@$HOST" "chmod 600 /opt/kvl/.env"
+          rm -f .env.deploy
+
+      - name: Build and restart
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+        run: |
+          ssh -i ~/.ssh/deploy "$USER@$HOST" '
+            set -e
+            cd /opt/kvl
+            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+            docker image prune -f >/dev/null
+          '
+
+      - name: Check health
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://$DOMAIN/api/health/" >/dev/null; then echo "Healthy"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::https://$DOMAIN/api/health/ did not respond"; exit 1

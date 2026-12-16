@@ -31,6 +31,10 @@ Point your gateway webhooks at:
 - Paystack: `https://your-domain/api/billing/webhooks/paystack/`
 - Flutterwave: `https://your-domain/api/billing/webhooks/flutterwave/` (set the same secret hash as `FLUTTERWAVE_WEBHOOK_HASH`)
 
+## Deploying
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): one Ubuntu server (Oracle Cloud free tier works), automatic HTTPS with Caddy, and a GitHub Actions workflow that injects secrets from GitHub Environments.
+
 ## Local development without Docker
 
 ```bash
