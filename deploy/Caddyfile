@@ -5,8 +5,9 @@
 {$DOMAIN} {
 	encode gzip
 
-	# Django: API, admin, and its static files
-	@backend path /api/* /admin /admin/* /static/*
+	# Django: API and its static files (plus /django-admin/ if DJANGO_ADMIN_ENABLED=1).
+	# /admin is the staff console in the Next.js app.
+	@backend path /api/* /django-admin /django-admin/* /static/*
 	handle @backend {
 		reverse_proxy api:8000
 	}

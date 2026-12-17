@@ -49,7 +49,12 @@ INSTALLED_APPS = [
     "apps.orgs",
     "apps.billing",
     "apps.audit",
+    "apps.staff",
 ]
+
+# Django's built-in admin is off by default; the staff console at /admin in the
+# Next.js app replaces it. Set DJANGO_ADMIN_ENABLED=1 to also serve it at /django-admin/.
+DJANGO_ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", False)
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

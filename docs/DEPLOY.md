@@ -1,7 +1,7 @@
 # Deploying to a server (Oracle Cloud free tier or any Ubuntu VPS)
 
 The production stack runs on one machine with Docker Compose. Caddy handles HTTPS
-certificates, Next.js serves the app, and `/api`, `/admin` and `/static` go to Django.
+certificates, Next.js serves the app, and `/api` and `/static` go to Django. `/admin` is the staff console in the Next.js app.
 The OCI Always Free Ampere A1 allowance (2 OCPUs, 12 GB RAM) is enough for it.
 
 ## 1. Create the server (once)
@@ -77,6 +77,8 @@ automatic deploys on every merge to `main` by uncommenting the `push:` trigger i
 ssh ubuntu@<server-ip>
 cd /opt/kvl && docker compose -f docker-compose.prod.yml exec api python manage.py createsuperuser
 ```
+
+Sign in at `https://<your-domain>/login` with that account and open **Staff console** (or go to `/admin`).
 
 Then set the webhook URLs in the gateway dashboards:
 
