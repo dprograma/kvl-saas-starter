@@ -3,6 +3,9 @@
 # Run as the default user (ubuntu):  bash server-setup.sh
 set -euo pipefail
 
+echo "==> Installing rsync (used by the deploy workflow)"
+sudo apt-get update -qq && sudo apt-get install -y -qq rsync >/dev/null
+
 echo "==> Installing Docker"
 if ! command -v docker >/dev/null; then
   curl -fsSL https://get.docker.com | sudo sh

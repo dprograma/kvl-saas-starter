@@ -84,6 +84,8 @@ jobs:
           HOST: ${{ vars.DEPLOY_HOST }}
           USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
         run: |
+          ssh -i ~/.ssh/deploy "$USER@$HOST" \
+            "command -v rsync >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq rsync)"
           rsync -az --delete -e "ssh -i ~/.ssh/deploy" \
             --exclude .git --exclude node_modules --exclude .next --exclude '.env*' \
             ./ "$USER@$HOST:/opt/kvl/"
