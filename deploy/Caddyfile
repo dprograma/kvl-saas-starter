@@ -6,7 +6,7 @@
 	encode gzip
 
 	# Django: API, admin, and its static files
-	@backend path /api/* /admin/* /static/*
+	@backend path /api/* /admin /admin/* /static/*
 	handle @backend {
 		reverse_proxy api:8000
 	}
