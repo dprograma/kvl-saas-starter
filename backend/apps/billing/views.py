@@ -66,6 +66,8 @@ class CheckoutView(OrgScopedMixin, APIView):
             payment, url = services.create_checkout(
                 org=self.org, price=ser.validated_data["price_id"], email=self.org.billing_email or request.user.email
             )
+        except services.PaymentInProgress as exc:
+            return error("payment_in_progress", str(exc), 409)
         except (services.BillingError, GatewayError) as exc:
             return error("checkout", str(exc))
         return Response({"reference": payment.reference, "authorization_url": url}, status=201)
@@ -86,6 +88,8 @@ class PayNowView(OrgScopedMixin, APIView):
                 org=self.org, price=sub.pending_price or sub.price,
                 email=self.org.billing_email or request.user.email, purpose=Payment.Purpose.RENEWAL,
             )
+        except services.PaymentInProgress as exc:
+            return error("payment_in_progress", str(exc), 409)
         except (services.BillingError, GatewayError) as exc:
             return error("checkout", str(exc))
         return Response({"reference": payment.reference, "authorization_url": url}, status=201)
@@ -106,6 +110,8 @@ class UpdateCardView(OrgScopedMixin, APIView):
                 org=self.org, price=sub.price, email=self.org.billing_email or request.user.email,
                 purpose=Payment.Purpose.CARD_UPDATE,
             )
+        except services.PaymentInProgress as exc:
+            return error("payment_in_progress", str(exc), 409)
         except (services.BillingError, GatewayError) as exc:
             return error("checkout", str(exc))
         return Response({"reference": payment.reference, "authorization_url": url}, status=201)

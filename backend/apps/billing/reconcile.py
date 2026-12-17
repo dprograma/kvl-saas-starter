@@ -8,8 +8,8 @@ normal flow (redirect back to the app, then webhook) did not finish:
   status. Checkouts nobody completed are marked failed once they expire.
 * Recently failed payments: re-checked a few times, because a gateway can
   report "not found" or "failed" briefly before it settles. If one turns out
-  to be paid, it is applied, or flagged for a refund if the customer has
-  paid again since.
+  to be paid, it is applied, or refunded automatically if the period was
+  already paid by another payment (flagged for a person if that refund fails).
 * Card checks whose automatic refund failed: the refund is retried.
 
 Every correction is stored as a ReconciliationItem on a ReconciliationRun and
@@ -114,6 +114,10 @@ def _reconcile_one(run, payment_id):
                 return "pending"
             if payment.state == Payment.State.FAILED:
                 outcome = Outcome.EXPIRED if unfinished else Outcome.FAILED
+            elif payment.state == Payment.State.REFUNDED:
+                outcome = Outcome.REFUNDED  # paid, but the period was already covered
+            elif payment.needs_review:
+                outcome = Outcome.FLAGGED
             else:
                 outcome = Outcome.CONFIRMED
             _item(run, payment, outcome, before, result.status, payment.failure_reason or "Confirmed with the gateway")
@@ -134,7 +138,10 @@ def _reconcile_one(run, payment_id):
                 _item(run, payment, Outcome.FLAGGED, before, result.status, payment.review_note)
                 return Outcome.FLAGGED
             applied, note = services.apply_late_success(payment, result)
-            outcome = Outcome.LATE_SUCCESS if applied else Outcome.FLAGGED
+            if applied:
+                outcome = Outcome.LATE_SUCCESS
+            else:
+                outcome = Outcome.REFUNDED if payment.state == Payment.State.REFUNDED else Outcome.FLAGGED
             _item(run, payment, outcome, before, result.status, note)
             if applied:
                 transaction.on_commit(lambda: services._after_commit_emails(payment))

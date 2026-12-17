@@ -9,9 +9,11 @@ type Props = {
   onChoose: (price: Price, plan: Plan) => void;
   actionLabel?: (plan: Plan, price: Price) => string;
   busyPriceId?: number | null;
+  /** Disable every button, e.g. while another billing action is running. */
+  disabled?: boolean;
 };
 
-export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceId }: Props) {
+export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceId, disabled }: Props) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [interval, setInterval] = useState<"month" | "year">("month");
   const [currency, setCurrency] = useState("NGN");
@@ -63,7 +65,7 @@ export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceI
                 ))}
               </ul>
               <button
-                disabled={current || busyPriceId === price.id}
+                disabled={current || disabled || busyPriceId === price.id}
                 onClick={() => onChoose(price, plan)}
                 className="mt-6 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:bg-slate-300"
               >

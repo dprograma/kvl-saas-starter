@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import itertools
 import json
 from datetime import timedelta
 
@@ -18,12 +19,15 @@ PS = "https://api.paystack.co"
 FLW = "https://api.flutterwave.com/v3"
 
 
+_txn_ids = itertools.count(1000)
+
+
 def paystack_txn(reference, amount, status="success", reusable=True):
     return {
         "status": True,
         "message": "ok",
         "data": {
-            "id": 123,
+            "id": next(_txn_ids),
             "reference": reference,
             "status": status,
             "amount": amount,
@@ -124,7 +128,11 @@ def test_failed_renewal_retries_then_expires(plans, client, org, settings):
     sub = activate(client, org, plans["starter:NGN:month"])
     make_due(sub)
     with responses.RequestsMock() as rsps:
-        rsps.post(f"{PS}/transaction/charge_authorization", json=paystack_txn("r", 1_000_000, status="failed"))
+        # Each charge attempt is a new transaction at Paystack.
+        rsps.add_callback(
+            responses.POST, f"{PS}/transaction/charge_authorization",
+            callback=lambda req: (200, {}, json.dumps(paystack_txn("r", 1_000_000, status="failed"))),
+        )
         process_renewals()
         sub.refresh_from_db()
         assert sub.status == Status.PAST_DUE and sub.retry_count == 1

@@ -149,6 +149,7 @@ class Payment(models.Model):
     purpose = models.CharField(max_length=12, choices=Purpose.choices)
     gateway = models.CharField(max_length=20)
     gateway_transaction_id = models.CharField(max_length=64, blank=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
     amount = models.PositiveIntegerField()
     currency = models.CharField(max_length=3)
     state = models.CharField(max_length=10, choices=State.choices, default=State.PENDING)
@@ -165,6 +166,14 @@ class Payment(models.Model):
     class Meta:
         ordering = ("-created_at",)
         indexes = [models.Index(fields=["state", "created_at"])]
+        constraints = [
+            # The same gateway transaction can never be recorded against two payments.
+            models.UniqueConstraint(
+                fields=["gateway", "gateway_transaction_id"],
+                condition=~models.Q(gateway_transaction_id=""),
+                name="unique_gateway_transaction",
+            )
+        ]
 
     def __str__(self):
         return f"{self.reference} {self.currency} {self.amount / 100:,.2f} {self.state}"

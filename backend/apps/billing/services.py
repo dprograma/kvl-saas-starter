@@ -65,10 +65,53 @@ def start_trial(org):
 
 # --- Checkout ------------------------------------------------------------------
 
+class PaymentInProgress(BillingError):
+    """Another payment for this organisation has not settled yet."""
+
+
 def create_checkout(*, org, price, email, purpose=Payment.Purpose.CHECKOUT):
-    """Create a pending Payment and return (payment, hosted checkout URL)."""
+    """Create a pending Payment and return (payment, hosted checkout URL).
+
+    Only one payment per organisation can be open at a time. Before starting a
+    new one, any open payment is checked with its gateway first:
+    * paid: it is applied and no new checkout is started;
+    * an unfinished checkout for the same plan: its link is handed out again;
+    * a renewal charge still processing: the new checkout is refused.
+    """
     if not price.is_active or not price.plan.is_active:
         raise BillingError("This plan is not available.")
+    try:
+        with idempotency.lock(f"checkout:{org.pk}", timeout=60):
+            return _create_checkout(org=org, price=price, email=email, purpose=purpose)
+    except idempotency.Busy:
+        raise PaymentInProgress("A payment is already being started. Please wait a moment.") from None
+
+
+def _settle_open_payments(org, price, purpose):
+    """Check open payments with the gateway. Returns a reusable (payment, url) or None."""
+    for open_payment in Payment.objects.filter(organization=org, state=Payment.State.PENDING).order_by("-created_at"):
+        payment = confirm_payment(open_payment.reference)
+        if payment.state == Payment.State.SUCCESS:
+            raise PaymentInProgress("Your earlier payment has just gone through. Refresh to see your plan.")
+        if payment.state != Payment.State.PENDING:
+            continue
+        reusable = (
+            payment.purpose == purpose
+            and payment.price_id == price.id
+            and payment.checkout_url
+            and timezone.now() - payment.created_at < timedelta(hours=1)
+        )
+        if reusable:
+            return payment, payment.checkout_url
+        if payment.purpose == Payment.Purpose.RENEWAL:
+            raise PaymentInProgress("Your renewal payment is still being processed. Please try again in a few minutes.")
+    return None
+
+
+def _create_checkout(*, org, price, email, purpose):
+    reused = _settle_open_payments(org, price, purpose)
+    if reused:
+        return reused
     gateway = gateway_for_currency(price.currency)
     amount = price.amount
     if purpose == Payment.Purpose.CARD_UPDATE:
@@ -91,6 +134,8 @@ def create_checkout(*, org, price, email, purpose=Payment.Purpose.CHECKOUT):
         callback_url=callback,
         metadata={"organization_id": str(org.id), "purpose": purpose, "price_id": price.id},
     )
+    payment.checkout_url = url[:500]
+    payment.save(update_fields=["checkout_url"])
     _audit_payment("payment.started", payment, message=f"{payment.get_purpose_display()} checkout for {price}")
     return payment, url
 
@@ -167,7 +212,47 @@ def _record_result(payment, result):
     payment.paid_at = timezone.now()
     payment.save(update_fields=["state", "paid_at", "raw", "gateway_transaction_id", "last_checked_at"])
     _audit_payment("payment.succeeded", payment, transaction_id=payment.gateway_transaction_id)
+    if is_duplicate(payment):
+        refund_duplicate(payment)
+        return
     _apply_success(payment, result)
+
+
+def is_duplicate(payment):
+    """Was this period already paid for by another payment that settled after this one started?
+
+    This happens when a customer pays two checkout links, or pays by hand
+    while an automatic renewal was still processing. Card checks never count.
+    """
+    if payment.purpose == Payment.Purpose.CARD_UPDATE:
+        return False
+    return (
+        Payment.objects.filter(
+            organization=payment.organization,
+            purpose__in=[Payment.Purpose.CHECKOUT, Payment.Purpose.RENEWAL],
+            state=Payment.State.SUCCESS,
+            paid_at__gte=payment.created_at,
+        )
+        .exclude(pk=payment.pk)
+        .exists()
+    )
+
+
+def refund_duplicate(payment):
+    """Give the money back for a duplicate payment; flag it for a person if the refund fails."""
+    try:
+        get_gateway(payment.gateway).refund(reference=payment.reference, transaction_id=payment.gateway_transaction_id)
+    except GatewayError as exc:
+        payment.needs_review = True
+        payment.review_note = f"Duplicate payment; automatic refund failed: {exc}"[:255]
+        payment.save(update_fields=["needs_review", "review_note"])
+        _audit_payment("payment.duplicate_flagged", payment, message=payment.review_note)
+        return False
+    payment.state = Payment.State.REFUNDED
+    payment.review_note = "Duplicate payment refunded automatically."
+    payment.save(update_fields=["state", "review_note"])
+    _audit_payment("payment.duplicate_refunded", payment, message="This period was already paid; refunded in full")
+    return True
 
 
 def refund_card_check(payment):
@@ -368,27 +453,18 @@ def send_renewal_reminders(now=None):
 def apply_late_success(payment, result):
     """A payment we recorded as failed turned out to be paid. Locked by the caller.
 
-    Returns (applied, note). When the organisation has already paid again
-    since, applying it would extend the plan twice, so the payment is marked
-    paid and flagged for a person to refund instead.
+    Returns (applied, note). If the period was already paid by another
+    payment, applying it would extend the plan twice, so it is refunded.
     """
     payment.raw = result.raw
     payment.gateway_transaction_id = result.transaction_id or payment.gateway_transaction_id
     payment.state = Payment.State.SUCCESS
     payment.paid_at = timezone.now()
     payment.failure_reason = ""
-    paid_since = Payment.objects.filter(
-        organization=payment.organization,
-        state=Payment.State.SUCCESS,
-        purpose__in=[Payment.Purpose.CHECKOUT, Payment.Purpose.RENEWAL],
-        created_at__gt=payment.created_at,
-    ).exists()
-    if payment.purpose != Payment.Purpose.CARD_UPDATE and paid_since:
-        payment.needs_review = True
-        payment.review_note = "Paid after a later payment already covered this period; consider a refund."
-        payment.save()
-        _audit_payment("payment.late_success_flagged", payment, message=payment.review_note)
-        return False, payment.review_note
+    payment.save()
+    if is_duplicate(payment):
+        refunded = refund_duplicate(payment)
+        return False, payment.review_note if not refunded else "Duplicate payment refunded"
     payment.save()
     _audit_payment("payment.late_success", payment, message="Gateway shows this payment succeeded")
     _apply_success(payment, result)

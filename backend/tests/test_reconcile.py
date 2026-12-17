@@ -24,7 +24,10 @@ def start_checkout(client, org, price):
 
 
 def age(payment, **delta):
-    Payment.objects.filter(pk=payment.pk).update(created_at=timezone.now() - timedelta(**delta))
+    """Pretend the payment was started (and, if paid, paid) this long ago."""
+    when = timezone.now() - timedelta(**delta)
+    Payment.objects.filter(pk=payment.pk).update(created_at=when)
+    Payment.objects.filter(pk=payment.pk, paid_at__isnull=False).update(paid_at=when)
 
 
 def test_lost_webhook_is_confirmed(plans, client, org):
@@ -119,21 +122,39 @@ def test_failed_payment_that_actually_succeeded_is_applied(plans, client, org):
     assert AuditLog.objects.filter(action="payment.late_success").exists()
 
 
-def test_late_success_after_customer_paid_again_is_flagged(plans, client, org):
+def pay_now_and_confirm(client, org, rsps):
+    rsps.post(f"{PS}/transaction/initialize", json={"status": True, "data": {"authorization_url": "https://checkout.paystack.com/n"}})
+    ref = client.post(f"/api/billing/{org.id}/pay-now/", {}, format="json").data["reference"]
+    rsps.get(f"{PS}/transaction/verify/{ref}", json=paystack_txn(ref, 1_000_000))
+    client.post(f"/api/billing/{org.id}/verify/", {"reference": ref}, format="json")
+
+
+def test_late_success_after_customer_paid_again_is_refunded(plans, client, org):
     sub, payment = failed_renewal(client, org, plans)
-    # The customer paid with "Pay now" in the meantime.
     with responses.RequestsMock() as rsps:
-        rsps.post(f"{PS}/transaction/initialize", json={"status": True, "data": {"authorization_url": "u"}})
-        ref = client.post(f"/api/billing/{org.id}/pay-now/", {}, format="json").data["reference"]
-        rsps.get(f"{PS}/transaction/verify/{ref}", json=paystack_txn(ref, 1_000_000))
-        client.post(f"/api/billing/{org.id}/verify/", {"reference": ref}, format="json")
+        pay_now_and_confirm(client, org, rsps)
     end_after_pay_now = Subscription.objects.get(pk=sub.pk).current_period_end
     with responses.RequestsMock() as rsps:
         rsps.get(f"{PS}/transaction/verify/{payment.reference}", json=paystack_txn(payment.reference, 1_000_000))
+        rsps.post(f"{PS}/refund", json={"status": True, "data": {}})
+        run = reconcile.reconcile_payments()
+    payment.refresh_from_db()
+    assert payment.state == Payment.State.REFUNDED and not payment.needs_review
+    assert Subscription.objects.get(pk=sub.pk).current_period_end == end_after_pay_now  # not extended twice
+    assert run.items.get().outcome == Outcome.REFUNDED
+    assert AuditLog.objects.filter(action="payment.duplicate_refunded").exists()
+
+
+def test_duplicate_whose_refund_fails_is_flagged(plans, client, org):
+    sub, payment = failed_renewal(client, org, plans)
+    with responses.RequestsMock() as rsps:
+        pay_now_and_confirm(client, org, rsps)
+    with responses.RequestsMock() as rsps:
+        rsps.get(f"{PS}/transaction/verify/{payment.reference}", json=paystack_txn(payment.reference, 1_000_000))
+        rsps.post(f"{PS}/refund", status=400, json={"status": False, "message": "Refund not allowed"})
         run = reconcile.reconcile_payments()
     payment.refresh_from_db()
     assert payment.state == Payment.State.SUCCESS and payment.needs_review
-    assert Subscription.objects.get(pk=sub.pk).current_period_end == end_after_pay_now  # not extended twice
     assert run.flagged == 1
 
 
