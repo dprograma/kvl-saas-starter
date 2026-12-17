@@ -1,4 +1,5 @@
 from django.contrib.auth import password_validation
+from django.contrib.auth.models import update_last_login
 from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -52,6 +53,7 @@ class LoginView(PublicView):
                          metadata={"email": str(request.data.get("email", ""))[:254]})
             ser.is_valid(raise_exception=True)
         user = ser.validated_data["user"]
+        update_last_login(None, user)
         audit.record("auth.login", actor=user, target=user)
         return Response({"user": s.UserSerializer(user).data, **issue_tokens(user)})
 
@@ -76,6 +78,7 @@ class GoogleLoginView(PublicView):
             elif not user.email_verified:
                 user.email_verified = True
                 user.save(update_fields=["email_verified"])
+        update_last_login(None, user)
         audit.record("auth.login", actor=user, target=user, metadata={"method": "google"})
         return Response({"user": s.UserSerializer(user).data, "created": created, **issue_tokens(user)})
 

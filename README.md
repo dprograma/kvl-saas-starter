@@ -14,12 +14,13 @@ Django REST API + Next.js, with Paystack and Flutterwave billing that renews, re
   - Plan changes at next renewal, cancel at period end, resume, pay-now after a failed charge, card update with an instant refund.
   - Signed, de-duplicated webhooks; card tokens encrypted at rest; amount checks on every payment.
   - `HasActiveSubscription` and `requires_feature("api")` permissions to gate your own features.
-  - **Reconciliation every 30 minutes:** pending payments (lost webhooks, closed tabs, server downtime) and recently failed ones are re-checked with Paystack/Flutterwave and moved to their final status. Late successes are applied, or refunded automatically if the period was already paid. Every run and correction is stored and shown in the admin.
+  - **Reconciliation every 30 minutes:** pending payments (lost webhooks, closed tabs, server downtime) and recently failed ones are re-checked with Paystack/Flutterwave and moved to their final status. Late successes are applied, or refunded automatically if the period was already paid. Every run and correction is stored and shown in the staff console.
   - **No double payments:** one open payment per organisation (a second click on the same plan gets the same checkout link; a new checkout is refused while a renewal charge is still processing), a gateway transaction can only be recorded once (database constraint), and a payment for a period that was already paid is refunded in full automatically. Billing buttons lock while a request is in flight.
   - **Idempotency with Redis:** `Idempotency-Key` on checkout, pay-now, card update, plan change, cancel and resume (the frontend sends one automatically), and Redis locks so the redirect, a webhook and the reconciler never confirm the same payment at the same time. Postgres row locks and unique constraints stay the final guarantee, so payments still work if Redis is down.
-- **Audit log:** append-only record of payments, subscription changes, team and invitation changes, sign-ins and failed sign-ins, with who did it (user, webhook, or the automatic payment check), IP, and before/after values. Owners and admins see it under Settings → Activity; everything is in the Django admin.
+- **Audit log:** append-only record of payments, subscription changes, team and invitation changes, sign-ins and failed sign-ins, with who did it (user, webhook, or the automatic payment check), IP, and before/after values. Owners and admins see their organisation's under Settings → Activity; staff see everything in the staff console.
 - **Frontend (Next.js 15, Tailwind):** landing page with live pricing, sign in / sign up with Google, email verification, password reset, invitations, dashboard with trial and failed-payment banners, team management, billing (checkout, plan change, cancel/resume, pay now, card update, payment history), activity log, profile.
-- **Ops:** Docker Compose (Postgres, Redis, API, Celery worker and beat), Django admin for plans, subscriptions and payments.
+- **Staff console (`/admin`, built in Next.js, no Django admin):** overview with MRR, 30-day revenue, trials and payments needing attention; organisations, users, subscriptions, payments, reconciliation runs, webhooks, plans and prices, and the full audit log, with search, filters and paging. Staff can charge a saved card now, extend a trial or add free days, cancel, resume or end a subscription, change a plan, re-check a payment with the gateway, resolve flagged payments, replay a webhook, run reconciliation, edit plans and prices, deactivate users and send password resets. Refunds and granting staff access are superuser-only. Every staff action needs a reason where it matters and is written to the audit log.
+- **Ops:** Docker Compose (Postgres, Redis, API, Celery worker and beat).
 
 ## Quick start
 
@@ -29,7 +30,9 @@ docker compose up --build
 docker compose exec api python manage.py createsuperuser
 ```
 
-App at http://localhost:3000, API at http://localhost:8000/api/, admin at http://localhost:8000/admin/.
+App at http://localhost:3000, API at http://localhost:8000/api/, staff console at http://localhost:3000/admin.
+
+Create your staff account with `docker compose exec api python manage.py createsuperuser`, then sign in normally; a **Staff console** button appears in the header. Django's built-in admin is off; set `DJANGO_ADMIN_ENABLED=1` if you also want it at `/django-admin/`.
 
 Point your gateway webhooks at:
 - Paystack: `https://your-domain/api/billing/webhooks/paystack/`
@@ -78,7 +81,7 @@ docker compose exec api python manage.py reconcile_payments
 | Card check whose refund failed | Refund retried |
 | Gateway unreachable or rejects our key | Nothing changes; logged as an error on the run |
 
-Results are in Django admin under **Reconciliation runs**, and payments needing a person are filtered by **Needs review**. Tune it with the `BILLING_RECONCILE_*`, `BILLING_CHECKOUT_EXPIRY_HOURS` and `BILLING_RENEWAL_PENDING_MINUTES` settings.
+Results are in the staff console under **Reconciliation**, and payments needing a person are under **Payments → Needs review**. Tune it with the `BILLING_RECONCILE_*`, `BILLING_CHECKOUT_EXPIRY_HOURS` and `BILLING_RENEWAL_PENDING_MINUTES` settings.
 
 ## API overview
 

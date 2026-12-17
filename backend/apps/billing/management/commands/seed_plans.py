@@ -28,9 +28,18 @@ PLANS = [
 
 
 class Command(BaseCommand):
-    help = "Create example plans and prices (safe to run again)."
+    help = (
+        "Create the example plans on a fresh install. Does nothing once any plan exists, so plans "
+        "edited in the staff console are never overwritten. Use --reset to restore the examples."
+    )
 
-    def handle(self, *args, **options):
+    def add_arguments(self, parser):
+        parser.add_argument("--reset", action="store_true", help="Overwrite the example plans and prices.")
+
+    def handle(self, *args, reset=False, **options):
+        if Plan.objects.exists() and not reset:
+            self.stdout.write("Plans already exist; leaving them as they are.")
+            return
         for data in PLANS:
             data = dict(data)
             prices = data.pop("prices")

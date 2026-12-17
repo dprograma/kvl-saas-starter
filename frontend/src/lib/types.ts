@@ -1,4 +1,12 @@
-export type User = { id: number; email: string; full_name: string; phone: string; email_verified: boolean };
+export type User = {
+  id: number;
+  email: string;
+  full_name: string;
+  phone: string;
+  email_verified: boolean;
+  is_staff?: boolean;
+  is_superuser?: boolean;
+};
 export type Role = "owner" | "admin" | "member";
 export type Organization = { id: string; name: string; slug: string; billing_email: string; role: Role };
 export type Member = { id: number; user_id: number; email: string; full_name: string; role: Role; created_at: string };

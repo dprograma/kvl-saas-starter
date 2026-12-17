@@ -50,6 +50,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">
+            {user.is_staff && (
+              <Link href="/admin" className="rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white">
+                Staff console
+              </Link>
+            )}
             {orgs.length > 1 ? (
               <select
                 value={org?.id}
