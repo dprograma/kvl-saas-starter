@@ -102,6 +102,8 @@ jobs:
             set -e
             cd /opt/kvl
             docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+            # Pick up Caddyfile changes (routing) without dropping connections.
+            docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile
             docker image prune -f >/dev/null
           '
 
