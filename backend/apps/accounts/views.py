@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.audit import services as audit
 from apps.orgs.services import create_organization
 
 from . import serializers as s
@@ -35,6 +36,7 @@ class RegisterView(PublicView):
             )
             org_name = data.get("organization_name") or f"{user.full_name or user.email.split('@')[0]}'s workspace"
             org = create_organization(owner=user, name=org_name)
+            audit.record("auth.registered", actor=user, organization=org, target=user)
         send_verification_email(user)
         return Response(
             {"user": s.UserSerializer(user).data, "organization_id": str(org.id), **issue_tokens(user)},
@@ -45,8 +47,12 @@ class RegisterView(PublicView):
 class LoginView(PublicView):
     def post(self, request):
         ser = s.LoginSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
+        if not ser.is_valid():
+            audit.record("auth.login_failed", message="Wrong email or password",
+                         metadata={"email": str(request.data.get("email", ""))[:254]})
+            ser.is_valid(raise_exception=True)
         user = ser.validated_data["user"]
+        audit.record("auth.login", actor=user, target=user)
         return Response({"user": s.UserSerializer(user).data, **issue_tokens(user)})
 
 
@@ -65,10 +71,12 @@ class GoogleLoginView(PublicView):
             if created:
                 user.set_unusable_password()
                 user.save(update_fields=["password"])
-                create_organization(owner=user, name=f"{info['name'] or info['email'].split('@')[0]}'s workspace")
+                org = create_organization(owner=user, name=f"{info['name'] or info['email'].split('@')[0]}'s workspace")
+                audit.record("auth.registered", actor=user, organization=org, target=user, metadata={"method": "google"})
             elif not user.email_verified:
                 user.email_verified = True
                 user.save(update_fields=["email_verified"])
+        audit.record("auth.login", actor=user, target=user, metadata={"method": "google"})
         return Response({"user": s.UserSerializer(user).data, "created": created, **issue_tokens(user)})
 
 
@@ -104,6 +112,7 @@ class VerifyEmailView(PublicView):
         if not user.email_verified:
             user.email_verified = True
             user.save(update_fields=["email_verified"])
+            audit.record("auth.email_verified", actor=user, target=user)
         return Response({"verified": True})
 
 
@@ -137,6 +146,7 @@ class PasswordResetConfirmView(PublicView):
         password_validation.validate_password(ser.validated_data["password"], user)
         user.set_password(ser.validated_data["password"])
         user.save(update_fields=["password"])
+        audit.record("auth.password_reset", actor=user, target=user)
         return Response({"reset": True})
 
 
@@ -150,4 +160,5 @@ class ChangePasswordView(APIView):
         password_validation.validate_password(ser.validated_data["new_password"], user)
         user.set_password(ser.validated_data["new_password"])
         user.save(update_fields=["password"])
+        audit.record("auth.password_changed", target=user)
         return Response(status=status.HTTP_204_NO_CONTENT)

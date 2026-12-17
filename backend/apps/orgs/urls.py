@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.audit.views import OrganizationAuditLogView
+
 from . import views
 
 urlpatterns = [
@@ -12,4 +14,5 @@ urlpatterns = [
     path("<uuid:org_id>/members/<int:member_id>/", views.MemberDetailView.as_view()),
     path("<uuid:org_id>/invitations/", views.InvitationListCreateView.as_view()),
     path("<uuid:org_id>/invitations/<int:invitation_id>/", views.InvitationRevokeView.as_view()),
+    path("<uuid:org_id>/audit-logs/", OrganizationAuditLogView.as_view()),
 ]

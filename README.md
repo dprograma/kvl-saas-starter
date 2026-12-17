@@ -14,7 +14,10 @@ Django REST API + Next.js, with Paystack and Flutterwave billing that renews, re
   - Plan changes at next renewal, cancel at period end, resume, pay-now after a failed charge, card update with an instant refund.
   - Signed, de-duplicated webhooks; card tokens encrypted at rest; amount checks on every payment.
   - `HasActiveSubscription` and `requires_feature("api")` permissions to gate your own features.
-- **Frontend (Next.js 15, Tailwind):** landing page with live pricing, sign in / sign up with Google, email verification, password reset, invitations, dashboard with trial and failed-payment banners, team management, billing (checkout, plan change, cancel/resume, pay now, card update, payment history), profile.
+  - **Reconciliation every 30 minutes:** pending payments (lost webhooks, closed tabs, server downtime) and recently failed ones are re-checked with Paystack/Flutterwave and moved to their final status. Late successes are applied, or flagged for a refund if the customer already paid again. Every run and correction is stored and shown in the admin.
+  - **Idempotency with Redis:** `Idempotency-Key` on checkout, pay-now, card update, plan change, cancel and resume (the frontend sends one automatically), and Redis locks so the redirect, a webhook and the reconciler never confirm the same payment at the same time. Postgres row locks and unique constraints stay the final guarantee, so payments still work if Redis is down.
+- **Audit log:** append-only record of payments, subscription changes, team and invitation changes, sign-ins and failed sign-ins, with who did it (user, webhook, or the automatic payment check), IP, and before/after values. Owners and admins see it under Settings → Activity; everything is in the Django admin.
+- **Frontend (Next.js 15, Tailwind):** landing page with live pricing, sign in / sign up with Google, email verification, password reset, invitations, dashboard with trial and failed-payment banners, team management, billing (checkout, plan change, cancel/resume, pay now, card update, payment history), activity log, profile.
 - **Ops:** Docker Compose (Postgres, Redis, API, Celery worker and beat), Django admin for plans, subscriptions and payments.
 
 ## Quick start
@@ -57,12 +60,31 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+## Payment reconciliation
+
+Celery beat runs `billing.reconcile_payments` every 30 minutes. You can also run it by hand:
+
+```bash
+docker compose exec api python manage.py reconcile_payments
+```
+
+| Payment found | What happens |
+| --- | --- |
+| Pending, gateway says paid | Marked successful and the subscription is activated or renewed |
+| Pending, gateway says failed | Marked failed (renewals move to the retry schedule) |
+| Pending, gateway has no record or checkout unfinished | Left pending until it expires (24 h for checkouts, 60 min for renewal charges), then marked failed |
+| Failed, gateway now says paid | Applied, or flagged with `needs_review` if a later payment already covered the period |
+| Card check whose refund failed | Refund retried |
+| Gateway unreachable or rejects our key | Nothing changes; logged as an error on the run |
+
+Results are in Django admin under **Reconciliation runs**, and payments needing a person are filtered by **Needs review**. Tune it with the `BILLING_RECONCILE_*`, `BILLING_CHECKOUT_EXPIRY_HOURS` and `BILLING_RENEWAL_PENDING_MINUTES` settings.
+
 ## API overview
 
 | Area | Endpoints |
 | --- | --- |
 | Auth | `POST /api/auth/register/`, `login/`, `google/`, `refresh/`, `logout/`, `verify-email/`, `password/reset/`, `password/reset/confirm/`, `password/change/`; `GET/PATCH /api/auth/me/` |
-| Organisations | `GET/POST /api/orgs/`; `/api/orgs/{id}/`, `members/`, `invitations/`, `leave/`; `/api/orgs/invitations/{token}/accept/` |
+| Organisations | `GET/POST /api/orgs/`; `/api/orgs/{id}/`, `members/`, `invitations/`, `leave/`, `audit-logs/?action=payment.`; `/api/orgs/invitations/{token}/accept/` |
 | Billing | `GET /api/billing/plans/`; `/api/billing/{org}/subscription/`, `checkout/`, `verify/`, `change-plan/`, `cancel/`, `resume/`, `pay-now/`, `update-card/`, `payments/` |
 
 ## Licence

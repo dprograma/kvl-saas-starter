@@ -6,6 +6,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from apps.audit import services as audit
+from apps.core import idempotency
 from apps.core.email import send_templated_email
 
 from .gateways import GatewayError, gateway_for_currency, get_gateway
@@ -19,6 +21,26 @@ class BillingError(Exception):
     pass
 
 
+SUB_FIELDS = ("status", "price", "pending_price", "current_period_start", "current_period_end",
+              "cancel_at_period_end", "retry_count", "next_retry_at")
+
+
+def _audit_sub(action, sub, before=None, message="", **metadata):
+    changes = audit.diff(sub, before, SUB_FIELDS) if before is not None else {}
+    audit.record(action, organization=sub.organization, target=sub, message=message, changes=changes, metadata=metadata)
+
+
+def _audit_payment(action, payment, message="", **metadata):
+    audit.record(
+        action,
+        organization=payment.organization,
+        target=payment,
+        message=message,
+        metadata={"reference": payment.reference, "purpose": payment.purpose, "gateway": payment.gateway,
+                  "amount": payment.amount, "currency": payment.currency, **metadata},
+    )
+
+
 # --- Trials ------------------------------------------------------------------
 
 def start_trial(org):
@@ -30,13 +52,15 @@ def start_trial(org):
     if not price:
         return None
     now = timezone.now()
-    return Subscription.objects.create(
+    sub = Subscription.objects.create(
         organization=org,
         price=price,
         status=Status.TRIALING,
         current_period_start=now,
         current_period_end=now + days(settings.BILLING_TRIAL_DAYS),
     )
+    _audit_sub("subscription.trial_started", sub, message=f"{settings.BILLING_TRIAL_DAYS}-day trial on {plan.name}")
+    return sub
 
 
 # --- Checkout ------------------------------------------------------------------
@@ -67,6 +91,7 @@ def create_checkout(*, org, price, email, purpose=Payment.Purpose.CHECKOUT):
         callback_url=callback,
         metadata={"organization_id": str(org.id), "purpose": purpose, "price_id": price.id},
     )
+    _audit_payment("payment.started", payment, message=f"{payment.get_purpose_display()} checkout for {price}")
     return payment, url
 
 
@@ -78,7 +103,20 @@ def card_check_amount(currency):
 # --- Confirming payments (redirect callback, webhook, or renewal) -------------
 
 def confirm_payment(reference):
-    """Verify a payment with its gateway and apply it. Safe to call many times."""
+    """Verify a payment with its gateway and apply it. Safe to call many times.
+
+    The redirect, the webhook and the reconciler can all ask at once. A Redis
+    lock lets only one of them call the gateway; the others return the payment
+    as it stands. The row lock below is the final guarantee if Redis is down.
+    """
+    try:
+        with idempotency.lock(f"payment:{reference}", timeout=90):
+            return _confirm(reference)
+    except idempotency.Busy:
+        return Payment.objects.get(reference=reference)
+
+
+def _confirm(reference):
     with transaction.atomic():
         payment = Payment.objects.select_for_update().select_related("price__plan", "organization").get(
             reference=reference
@@ -91,27 +129,58 @@ def confirm_payment(reference):
     return payment
 
 
+def pending_expired(payment, now=None):
+    """Has this payment been waiting longer than the gateway could still complete it?"""
+    age = (now or timezone.now()) - payment.created_at
+    if payment.purpose == Payment.Purpose.RENEWAL:
+        return age > timedelta(minutes=settings.BILLING_RENEWAL_PENDING_MINUTES)
+    return age > timedelta(hours=settings.BILLING_CHECKOUT_EXPIRY_HOURS)
+
+
 def _record_result(payment, result):
     """Apply a gateway result to a payment that is locked by the caller."""
     payment.raw = result.raw
     payment.gateway_transaction_id = result.transaction_id or payment.gateway_transaction_id
-    if result.status == "pending":
-        payment.save(update_fields=["raw", "gateway_transaction_id"])
-        return
+    payment.last_checked_at = timezone.now()
+    if result.status in ("pending", "not_found"):
+        if not pending_expired(payment):
+            payment.save(update_fields=["raw", "gateway_transaction_id", "last_checked_at"])
+            return
+        result.status = "failed"
+        result.message = (
+            "The gateway has no completed record of this charge."
+            if payment.purpose == Payment.Purpose.RENEWAL
+            else "Checkout was not completed in time."
+        )
     if result.succeeded and (result.amount < payment.amount or result.currency.upper() != payment.currency):
         logger.error("Amount mismatch on %s: got %s %s", payment.reference, result.currency, result.amount)
         result.status, result.message = "failed", "Amount paid does not match the plan price."
     if not result.succeeded:
         payment.state = Payment.State.FAILED
         payment.failure_reason = (result.message or "Payment failed")[:255]
-        payment.save(update_fields=["state", "failure_reason", "raw", "gateway_transaction_id"])
+        payment.save(update_fields=["state", "failure_reason", "raw", "gateway_transaction_id", "last_checked_at"])
+        _audit_payment("payment.failed", payment, message=payment.failure_reason)
         if payment.purpose == Payment.Purpose.RENEWAL and payment.subscription_id:
             _renewal_failed(Subscription.objects.select_for_update().get(pk=payment.subscription_id), payment)
         return
     payment.state = Payment.State.SUCCESS
     payment.paid_at = timezone.now()
-    payment.save(update_fields=["state", "paid_at", "raw", "gateway_transaction_id"])
+    payment.save(update_fields=["state", "paid_at", "raw", "gateway_transaction_id", "last_checked_at"])
+    _audit_payment("payment.succeeded", payment, transaction_id=payment.gateway_transaction_id)
     _apply_success(payment, result)
+
+
+def refund_card_check(payment):
+    """Refund the small charge used to save a card. Returns True when refunded."""
+    try:
+        get_gateway(payment.gateway).refund(reference=payment.reference, transaction_id=payment.gateway_transaction_id)
+    except GatewayError:
+        logger.exception("Could not refund card check %s", payment.reference)
+        return False
+    payment.state = Payment.State.REFUNDED
+    payment.save(update_fields=["state"])
+    _audit_payment("payment.refunded", payment, message="Card check refunded")
+    return True
 
 
 def _apply_success(payment, result):
@@ -123,18 +192,13 @@ def _apply_success(payment, result):
         if sub:
             _save_card(sub, payment.gateway, result)
             sub.save()
-        try:
-            get_gateway(payment.gateway).refund(
-                reference=payment.reference, transaction_id=payment.gateway_transaction_id
-            )
-            payment.state = Payment.State.REFUNDED
-            payment.save(update_fields=["state"])
-        except GatewayError:
-            logger.exception("Could not refund card check %s", payment.reference)
+            _audit_sub("subscription.card_updated", sub, message=f"Card ending {sub.card_last4}")
+        refund_card_check(payment)
         return
 
     if sub is None:
         sub = Subscription(organization=org, price=payment.price, current_period_end=now)
+    before = audit.snapshot(sub, SUB_FIELDS)
 
     if payment.purpose == Payment.Purpose.RENEWAL and sub.status in (Status.ACTIVE, Status.PAST_DUE) and sub.retry_count == 0:
         # On-time renewal: keep the billing date anchored.
@@ -154,6 +218,9 @@ def _apply_success(payment, result):
     sub.reminder_sent_for = None
     _save_card(sub, payment.gateway, result)
     sub.save()
+    action = "subscription.renewed" if payment.purpose == Payment.Purpose.RENEWAL else "subscription.activated"
+    _audit_sub(action, sub, before, message=f"{sub.price} until {sub.current_period_end:%Y-%m-%d}",
+               payment=payment.reference)
     if payment.subscription_id != sub.id:
         payment.subscription = sub
         payment.save(update_fields=["subscription"])
@@ -190,6 +257,14 @@ def due_subscriptions(now=None):
 
 def renew(subscription_id):
     """Charge one due subscription. Called by the hourly Celery task."""
+    try:
+        with idempotency.lock(f"renew:{subscription_id}", timeout=120):
+            return _renew(subscription_id)
+    except idempotency.Busy:
+        return None
+
+
+def _renew(subscription_id):
     with transaction.atomic():
         sub = (
             Subscription.objects.select_for_update(skip_locked=True)
@@ -200,8 +275,11 @@ def renew(subscription_id):
         if sub is None or not due_subscriptions().filter(pk=sub.pk).exists():
             return None
         if sub.status in (Status.TRIALING, Status.CANCELLED) or sub.cancel_at_period_end:
+            before = audit.snapshot(sub, SUB_FIELDS)
             sub.status = Status.EXPIRED
             sub.save(update_fields=["status", "updated_at"])
+            reason = "Trial ended" if before["status"] == Status.TRIALING else "Cancelled at period end"
+            _audit_sub("subscription.expired", sub, before, message=reason)
             transaction.on_commit(
                 lambda: _email_billing_contacts(sub.organization, "subscription_expired", {"subscription": sub})
             )
@@ -244,6 +322,7 @@ def renew(subscription_id):
 
 
 def _renewal_failed(sub, payment):
+    before = audit.snapshot(sub, SUB_FIELDS)
     schedule = settings.BILLING_RETRY_SCHEDULE_DAYS
     sub.retry_count += 1
     if sub.retry_count > len(schedule):
@@ -253,6 +332,8 @@ def _renewal_failed(sub, payment):
         sub.status = Status.PAST_DUE
         sub.next_retry_at = sub.current_period_end + days(schedule[sub.retry_count - 1])
     sub.save(update_fields=["status", "retry_count", "next_retry_at", "price", "updated_at"])
+    action = "subscription.expired" if sub.status == Status.EXPIRED else "subscription.past_due"
+    _audit_sub(action, sub, before, message=f"Renewal attempt {sub.retry_count} failed", payment=payment.reference)
 
 
 def check_pending_renewals(older_than_minutes=30):
@@ -284,30 +365,66 @@ def send_renewal_reminders(now=None):
     return sent
 
 
+def apply_late_success(payment, result):
+    """A payment we recorded as failed turned out to be paid. Locked by the caller.
+
+    Returns (applied, note). When the organisation has already paid again
+    since, applying it would extend the plan twice, so the payment is marked
+    paid and flagged for a person to refund instead.
+    """
+    payment.raw = result.raw
+    payment.gateway_transaction_id = result.transaction_id or payment.gateway_transaction_id
+    payment.state = Payment.State.SUCCESS
+    payment.paid_at = timezone.now()
+    payment.failure_reason = ""
+    paid_since = Payment.objects.filter(
+        organization=payment.organization,
+        state=Payment.State.SUCCESS,
+        purpose__in=[Payment.Purpose.CHECKOUT, Payment.Purpose.RENEWAL],
+        created_at__gt=payment.created_at,
+    ).exists()
+    if payment.purpose != Payment.Purpose.CARD_UPDATE and paid_since:
+        payment.needs_review = True
+        payment.review_note = "Paid after a later payment already covered this period; consider a refund."
+        payment.save()
+        _audit_payment("payment.late_success_flagged", payment, message=payment.review_note)
+        return False, payment.review_note
+    payment.save()
+    _audit_payment("payment.late_success", payment, message="Gateway shows this payment succeeded")
+    _apply_success(payment, result)
+    return True, "Applied"
+
+
 # --- Customer actions ----------------------------------------------------------
 
 def change_plan(sub, price):
     """Switch plan from the next renewal. Returns the subscription."""
     if price.currency != sub.price.currency:
         raise BillingError("Switching currency needs a new checkout.")
+    before = audit.snapshot(sub, SUB_FIELDS)
     sub.pending_price = None if price.id == sub.price_id else price
     sub.save(update_fields=["pending_price", "updated_at"])
+    _audit_sub("subscription.plan_change_scheduled", sub, before, message=f"Next renewal: {sub.pending_price or sub.price}")
     return sub
 
 
 def cancel(sub):
+    before = audit.snapshot(sub, SUB_FIELDS)
     sub.cancel_at_period_end = True
     sub.cancelled_at = timezone.now()
     sub.save(update_fields=["cancel_at_period_end", "cancelled_at", "updated_at"])
+    _audit_sub("subscription.cancelled", sub, before, message=f"Access until {sub.current_period_end:%Y-%m-%d}")
     return sub
 
 
 def resume(sub):
     if sub.status not in (Status.ACTIVE, Status.PAST_DUE):
         raise BillingError("This subscription has ended; start a new one from checkout.")
+    before = audit.snapshot(sub, SUB_FIELDS)
     sub.cancel_at_period_end = False
     sub.cancelled_at = None
     sub.save(update_fields=["cancel_at_period_end", "cancelled_at", "updated_at"])
+    _audit_sub("subscription.resumed", sub, before)
     return sub
 
 

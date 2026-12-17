@@ -15,6 +15,12 @@ app.conf.beat_schedule = {
         "task": "billing.process_renewals",
         "schedule": crontab(minute=5),
     },
+    # Ask the gateways about pending and recently failed payments, in case a
+    # webhook or redirect was missed.
+    "billing-reconcile-payments": {
+        "task": "billing.reconcile_payments",
+        "schedule": crontab(minute="*/30"),
+    },
     # Send reminders a few days before a renewal.
     "billing-send-renewal-reminders": {
         "task": "billing.send_renewal_reminders",

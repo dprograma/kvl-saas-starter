@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.idempotency import idempotent
 from apps.orgs.models import Role
 from apps.orgs.permissions import OrgScopedMixin
 
@@ -54,6 +55,7 @@ class CheckoutView(OrgScopedMixin, APIView):
 
     required_role = Role.ADMIN
 
+    @idempotent
     def post(self, request, org_id):
         ser = PriceChoiceSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -74,6 +76,7 @@ class PayNowView(OrgScopedMixin, APIView):
 
     required_role = Role.ADMIN
 
+    @idempotent
     def post(self, request, org_id):
         sub = getattr(self.org, "subscription", None)
         if not sub or sub.status not in (Status.PAST_DUE, Status.EXPIRED):
@@ -93,6 +96,7 @@ class UpdateCardView(OrgScopedMixin, APIView):
 
     required_role = Role.ADMIN
 
+    @idempotent
     def post(self, request, org_id):
         sub = getattr(self.org, "subscription", None)
         if not sub or sub.status != Status.ACTIVE:
@@ -128,6 +132,7 @@ class VerifyView(OrgScopedMixin, APIView):
 class ChangePlanView(OrgScopedMixin, APIView):
     required_role = Role.ADMIN
 
+    @idempotent
     def post(self, request, org_id):
         ser = PriceChoiceSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -144,6 +149,7 @@ class ChangePlanView(OrgScopedMixin, APIView):
 class CancelView(OrgScopedMixin, APIView):
     required_role = Role.OWNER
 
+    @idempotent
     def post(self, request, org_id):
         sub = getattr(self.org, "subscription", None)
         if not sub:
@@ -154,6 +160,7 @@ class CancelView(OrgScopedMixin, APIView):
 class ResumeView(OrgScopedMixin, APIView):
     required_role = Role.OWNER
 
+    @idempotent
     def post(self, request, org_id):
         sub = getattr(self.org, "subscription", None)
         if not sub:
@@ -196,7 +203,7 @@ def webhook(request, gateway_name):
         return HttpResponse(status=200)  # duplicate delivery
     if reference and Payment.objects.filter(reference=reference).exists():
         # Answer fast; the gateway retries slow webhooks.
-        tasks.confirm_payment.delay(reference)
+        tasks.confirm_payment.delay(reference, source=f"webhook:{gateway_name}")
     event.processed_at = timezone.now()
     event.save(update_fields=["processed_at"])
     return HttpResponse(status=200)

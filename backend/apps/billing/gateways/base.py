@@ -9,7 +9,7 @@ class GatewayError(Exception):
 
 @dataclass
 class ChargeResult:
-    status: str  # "success" | "failed" | "pending"
+    status: str  # "success" | "failed" | "pending" | "not_found"
     amount: int = 0  # minor units
     currency: str = ""
     transaction_id: str = ""
@@ -46,6 +46,9 @@ class BaseGateway:
             body = resp.json()
         except ValueError:
             body = {"message": resp.text[:200]}
+        if resp.status_code in (401, 403):
+            # A bad or missing key is our problem, not the customer's: never mark a payment failed for it.
+            raise GatewayError(f"{self.name} rejected our API key ({resp.status_code}): {body.get('message', '')}")
         if resp.status_code >= 500:
             raise GatewayError(f"{self.name} error {resp.status_code}: {body.get('message', '')}")
         return resp.status_code, body
