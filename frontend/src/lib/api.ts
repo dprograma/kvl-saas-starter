@@ -60,8 +60,20 @@ async function refreshAccess(): Promise<boolean> {
   return refreshing;
 }
 
+function newKey() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}, retry = true): Promise<T> {
   const headers = new Headers(init.headers);
+  // One key per action: if this request is retried (e.g. after a token refresh),
+  // the server recognises it and won't start a second checkout or charge.
+  if (init.method && init.method !== "GET" && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", newKey());
+    init = { ...init, headers };
+  }
   if (init.json !== undefined) headers.set("Content-Type", "application/json");
   if (tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
   const res = await fetch(`${API_URL}/api${path}`, {

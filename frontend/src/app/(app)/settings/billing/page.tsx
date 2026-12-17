@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PricingTable } from "@/components/PricingTable";
 import { Alert, Button, Card } from "@/components/ui";
 import { api, ApiError, formatDate, formatMoney } from "@/lib/api";
@@ -22,6 +22,8 @@ export default function BillingPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<string | number | null>(null);
+  // Set synchronously, so a second click before React re-renders is ignored.
+  const inFlight = useRef(false);
   const canManage = org?.role === "owner" || org?.role === "admin";
 
   const load = useCallback(async () => {
@@ -35,24 +37,49 @@ export default function BillingPage() {
     load().catch(() => setError("Could not load billing."));
   }, [load]);
 
-  async function run(key: string | number, fn: () => Promise<unknown>) {
+  // Coming back from the gateway with the browser's Back button restores this
+  // page from memory, still locked. Unlock it and refresh.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      inFlight.current = false;
+      setBusy(null);
+      load().catch(() => undefined);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [load]);
+
+  /** Run one billing action at a time. `leaving` keeps the page locked while the browser goes to the gateway. */
+  async function run(key: string | number, fn: () => Promise<unknown>, leaving = false) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(key);
     setError("");
     setNotice("");
+    let navigating = false;
     try {
       await fn();
+      navigating = leaving;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong.");
     } finally {
-      setBusy(null);
+      if (!navigating) {
+        inFlight.current = false;
+        setBusy(null);
+      }
     }
   }
 
-  const redirect = (path: string, body?: unknown) =>
-    run(path, async () => {
-      const r = await api<{ authorization_url: string }>(`/billing/${org!.id}/${path}/`, { method: "POST", json: body ?? {} });
-      window.location.href = r.authorization_url;
-    });
+  const redirect = (path: string, key: string | number = path, body?: unknown) =>
+    run(
+      key,
+      async () => {
+        const r = await api<{ authorization_url: string }>(`/billing/${org!.id}/${path}/`, { method: "POST", json: body ?? {} });
+        window.location.href = r.authorization_url;
+      },
+      true,
+    );
 
   const hasPaidPlan = sub && sub.has_payment_method && (sub.status === "active" || sub.status === "past_due");
 
@@ -64,8 +91,7 @@ export default function BillingPage() {
         setNotice(updated.pending_plan ? `You'll move to ${updated.pending_plan.name} on ${formatDate(updated.current_period_end)}.` : "Plan change cancelled.");
       });
     } else {
-      setBusy(price.id);
-      redirect("checkout", { price_id: price.id });
+      redirect("checkout", price.id, { price_id: price.id });
     }
   }
 
@@ -116,19 +142,20 @@ export default function BillingPage() {
           {canManage && (
             <div className="mt-6 flex flex-wrap gap-2">
               {(sub.status === "past_due" || sub.status === "expired") && sub.has_payment_method && (
-                <Button loading={busy === "pay-now"} onClick={() => redirect("pay-now")}>Pay now</Button>
+                <Button loading={busy === "pay-now"} disabled={busy !== null} onClick={() => redirect("pay-now")}>Pay now</Button>
               )}
               {sub.status === "active" && (
-                <Button variant="secondary" loading={busy === "update-card"} onClick={() => redirect("update-card")}>Update card</Button>
+                <Button variant="secondary" loading={busy === "update-card"} disabled={busy !== null} onClick={() => redirect("update-card")}>Update card</Button>
               )}
               {hasPaidPlan && org.role === "owner" && (sub.cancel_at_period_end ? (
-                <Button variant="secondary" loading={busy === "resume"} onClick={() => run("resume", async () => setSub(await api(`/billing/${org.id}/resume/`, { method: "POST" })))}>
+                <Button variant="secondary" loading={busy === "resume"} disabled={busy !== null} onClick={() => run("resume", async () => setSub(await api(`/billing/${org.id}/resume/`, { method: "POST" })))}>
                   Keep my subscription
                 </Button>
               ) : (
                 <Button
                   variant="danger"
                   loading={busy === "cancel"}
+                  disabled={busy !== null}
                   onClick={() => confirm("Cancel at the end of this billing period?") && run("cancel", async () => setSub(await api(`/billing/${org.id}/cancel/`, { method: "POST" })))}
                 >
                   Cancel subscription
@@ -144,6 +171,7 @@ export default function BillingPage() {
           <PricingTable
             currentPriceId={hasPaidPlan ? sub!.price.id : undefined}
             busyPriceId={typeof busy === "number" ? busy : null}
+            disabled={busy !== null}
             onChoose={choose}
             actionLabel={(plan, price) =>
               hasPaidPlan ? (sub!.pending_price?.id === price.id ? "Scheduled" : `Switch to ${plan.name}`) : `Pay with ${price.currency === "NGN" ? "Paystack" : "card"}`

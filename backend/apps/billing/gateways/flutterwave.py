@@ -63,7 +63,8 @@ class FlutterwaveGateway(BaseGateway):
     def verify(self, reference):
         code, body = self._request("GET", "/transactions/verify_by_reference", params={"tx_ref": reference})
         if body.get("status") != "success" or not body.get("data"):
-            return ChargeResult(status="failed", message=body.get("message", "Transaction not found."), raw=body)
+            # Flutterwave has no such transaction yet (e.g. the customer never paid).
+            return ChargeResult(status="not_found", message=body.get("message", "Transaction not found."), raw=body)
         return self._result(body["data"])
 
     def charge_saved(self, *, auth_token, email, amount, currency, reference):

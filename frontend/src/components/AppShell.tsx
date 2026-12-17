@@ -9,6 +9,7 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/settings/team", label: "Team" },
   { href: "/settings/billing", label: "Billing" },
+  { href: "/settings/activity", label: "Activity", adminOnly: true },
   { href: "/settings/profile", label: "Profile" },
 ];
 
@@ -20,6 +21,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading && !user) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [loading, user, router, pathname]);
+
+  const isAdmin = org?.role === "owner" || org?.role === "admin";
+  const nav = NAV.filter((n) => !("adminOnly" in n) || isAdmin);
 
   if (loading || !user) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading…</div>;
@@ -34,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {process.env.NEXT_PUBLIC_APP_NAME || "KVL SaaS"}
             </Link>
             <nav className="hidden gap-4 text-sm sm:flex">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <Link
                   key={n.href}
                   href={n.href}
@@ -73,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav className="flex gap-4 overflow-x-auto px-4 pb-2 text-sm sm:hidden">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <Link key={n.href} href={n.href} className="text-slate-600">
               {n.label}
             </Link>

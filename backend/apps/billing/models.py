@@ -149,6 +149,7 @@ class Payment(models.Model):
     purpose = models.CharField(max_length=12, choices=Purpose.choices)
     gateway = models.CharField(max_length=20)
     gateway_transaction_id = models.CharField(max_length=64, blank=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
     amount = models.PositiveIntegerField()
     currency = models.CharField(max_length=3)
     state = models.CharField(max_length=10, choices=State.choices, default=State.PENDING)
@@ -156,9 +157,23 @@ class Payment(models.Model):
     raw = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+    # Reconciliation bookkeeping.
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+    reconcile_checks = models.PositiveSmallIntegerField(default=0)
+    needs_review = models.BooleanField(default=False, db_index=True)
+    review_note = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering = ("-created_at",)
+        indexes = [models.Index(fields=["state", "created_at"])]
+        constraints = [
+            # The same gateway transaction can never be recorded against two payments.
+            models.UniqueConstraint(
+                fields=["gateway", "gateway_transaction_id"],
+                condition=~models.Q(gateway_transaction_id=""),
+                name="unique_gateway_transaction",
+            )
+        ]
 
     def __str__(self):
         return f"{self.reference} {self.currency} {self.amount / 100:,.2f} {self.state}"
@@ -177,3 +192,47 @@ class WebhookEvent(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["gateway", "event_id"], name="unique_webhook_event")]
+
+
+class ReconciliationRun(models.Model):
+    """One pass of the reconciler over pending and recently failed payments."""
+
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    triggered_by = models.CharField(max_length=40, default="schedule")
+    checked = models.PositiveIntegerField(default=0)
+    corrected = models.PositiveIntegerField(default=0)
+    still_pending = models.PositiveIntegerField(default=0)
+    flagged = models.PositiveIntegerField(default=0)
+    errors = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("-started_at",)
+
+    def __str__(self):
+        return f"Reconciliation {self.started_at:%Y-%m-%d %H:%M} ({self.corrected} corrected)"
+
+
+class ReconciliationItem(models.Model):
+    """A payment the reconciler changed, flagged or could not check."""
+
+    class Outcome(models.TextChoices):
+        CONFIRMED = "confirmed", "Confirmed paid"
+        FAILED = "failed", "Marked failed"
+        EXPIRED = "expired", "Checkout expired"
+        LATE_SUCCESS = "late_success", "Paid after being marked failed"
+        REFUNDED = "refunded", "Card check refunded"
+        FLAGGED = "flagged", "Needs review"
+        ERROR = "error", "Gateway error"
+
+    run = models.ForeignKey(ReconciliationRun, on_delete=models.CASCADE, related_name="items")
+    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="reconciliation_items")
+    outcome = models.CharField(max_length=20, choices=Outcome.choices)
+    state_before = models.CharField(max_length=10)
+    state_after = models.CharField(max_length=10)
+    gateway_status = models.CharField(max_length=20, blank=True)
+    message = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)

@@ -35,7 +35,7 @@ class PaystackGateway(BaseGateway):
         return body["data"]["authorization_url"]
 
     def _result(self, data, fallback_message=""):
-        status = {"success": "success", "failed": "failed", "abandoned": "failed", "reversed": "failed"}.get(
+        status = {"success": "success", "failed": "failed", "reversed": "failed"}.get(
             data.get("status"), "pending"
         )
         auth = data.get("authorization") or {}
@@ -56,8 +56,9 @@ class PaystackGateway(BaseGateway):
 
     def verify(self, reference):
         code, body = self._request("GET", f"/transaction/verify/{reference}")
-        if code == 404 or not body.get("status"):
-            return ChargeResult(status="failed", message=body.get("message", "Transaction not found."), raw=body)
+        if code in (400, 404) or not body.get("status"):
+            # Paystack has no such transaction yet (e.g. the customer never opened checkout).
+            return ChargeResult(status="not_found", message=body.get("message", "Transaction not found."), raw=body)
         return self._result(body["data"])
 
     def charge_saved(self, *, auth_token, email, amount, currency, reference):

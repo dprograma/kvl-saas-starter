@@ -1,7 +1,7 @@
 from django.contrib import admin
 
-from . import services
-from .models import Payment, Plan, Price, Subscription, WebhookEvent
+from . import reconcile, services
+from .models import Payment, Plan, Price, ReconciliationItem, ReconciliationRun, Subscription, WebhookEvent
 
 
 class PriceInline(admin.TabularInline):
@@ -33,8 +33,8 @@ class SubscriptionAdmin(admin.ModelAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("reference", "organization", "purpose", "state", "currency", "amount", "gateway", "created_at")
-    list_filter = ("state", "purpose", "gateway", "currency")
+    list_display = ("reference", "organization", "purpose", "state", "currency", "amount", "gateway", "needs_review", "created_at")
+    list_filter = ("state", "needs_review", "purpose", "gateway", "currency")
     search_fields = ("reference", "organization__name", "gateway_transaction_id")
     readonly_fields = [f.name for f in Payment._meta.fields]
     actions = ["reverify"]
@@ -50,3 +50,34 @@ class WebhookEventAdmin(admin.ModelAdmin):
     list_display = ("gateway", "event_type", "event_id", "received_at", "processed_at")
     list_filter = ("gateway", "event_type")
     search_fields = ("event_id",)
+
+
+class ReconciliationItemInline(admin.TabularInline):
+    model = ReconciliationItem
+    extra = 0
+    can_delete = False
+    fields = ("payment", "outcome", "state_before", "state_after", "gateway_status", "message")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ReconciliationRun)
+class ReconciliationRunAdmin(admin.ModelAdmin):
+    list_display = ("started_at", "triggered_by", "checked", "corrected", "still_pending", "flagged", "errors", "finished_at")
+    list_filter = ("triggered_by",)
+    readonly_fields = [f.name for f in ReconciliationRun._meta.fields]
+    inlines = [ReconciliationItemInline]
+    actions = ["run_now"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Run a reconciliation pass now")
+    def run_now(self, request, queryset):
+        run = reconcile.reconcile_payments(triggered_by=f"admin:{request.user.email}")
+        if run is None:
+            self.message_user(request, "A reconciliation pass is already running.")
+        else:
+            self.message_user(request, f"Checked {run.checked}, corrected {run.corrected}, flagged {run.flagged}, errors {run.errors}.")

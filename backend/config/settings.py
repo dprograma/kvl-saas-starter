@@ -6,8 +6,10 @@ variable. See ``.env.example`` at the repository root for the full list.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -46,6 +48,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.orgs",
     "apps.billing",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [
@@ -56,6 +59,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.audit.middleware.AuditContextMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -129,6 +133,8 @@ SIMPLE_JWT = {
 }
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+CORS_EXPOSE_HEADERS = ["Idempotent-Replayed"]
 
 # --- App ---------------------------------------------------------------
 APP_NAME = env("APP_NAME", "KVL SaaS")
@@ -160,8 +166,38 @@ BILLING_TRIAL_DAYS = int(env("BILLING_TRIAL_DAYS", "14"))
 BILLING_RETRY_SCHEDULE_DAYS = [int(d) for d in env_list("BILLING_RETRY_SCHEDULE_DAYS", "1,3,5,7")]
 BILLING_REMINDER_DAYS_BEFORE = int(env("BILLING_REMINDER_DAYS_BEFORE", "3"))
 
+# How long a checkout may stay unpaid before it is marked failed.
+BILLING_CHECKOUT_EXPIRY_HOURS = int(env("BILLING_CHECKOUT_EXPIRY_HOURS", "24"))
+# How long a renewal charge the gateway has no record of stays pending.
+BILLING_RENEWAL_PENDING_MINUTES = int(env("BILLING_RENEWAL_PENDING_MINUTES", "60"))
+# Reconciliation: re-check payments at least this old, going back this far.
+BILLING_RECONCILE_MIN_AGE_MINUTES = int(env("BILLING_RECONCILE_MIN_AGE_MINUTES", "10"))
+BILLING_RECONCILE_LOOKBACK_DAYS = int(env("BILLING_RECONCILE_LOOKBACK_DAYS", "7"))
+# How many times the reconciler re-checks a failed payment before trusting it.
+BILLING_RECONCILE_FAILED_CHECKS = int(env("BILLING_RECONCILE_FAILED_CHECKS", "3"))
+
+# --- Cache (Redis): rate limits, locks and idempotency keys -----------------
+REDIS_URL = env("REDIS_URL", "redis://localhost:6379/0")
+
+
+def _redis_db(url, db):
+    """Same Redis server, different database number (Celery uses the one in REDIS_URL)."""
+    parts = urlsplit(url)
+    return urlunsplit(parts._replace(path=f"/{db}"))
+
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", _redis_db(REDIS_URL, 1)),
+        "KEY_PREFIX": "kvl",
+        "TIMEOUT": 300,
+    }
+}
+IDEMPOTENCY_KEY_TTL_HOURS = int(env("IDEMPOTENCY_KEY_TTL_HOURS", "24"))
+
 # --- Celery --------------------------------------------------------------
-CELERY_BROKER_URL = env("REDIS_URL", "redis://localhost:6379/0")
+CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 CELERY_TIMEZONE = TIME_ZONE

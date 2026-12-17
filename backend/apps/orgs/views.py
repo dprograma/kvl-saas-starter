@@ -7,6 +7,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit import services as audit
+
 from .models import Invitation, Membership, Organization, Role
 from .permissions import OrgScopedMixin
 from .serializers import (
@@ -45,11 +47,15 @@ class OrganizationDetailView(OrgScopedMixin, APIView):
     def patch(self, request, org_id):
         ser = OrganizationSerializer(self.org, data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
+        before = audit.snapshot(self.org, ("name", "billing_email"))
         ser.save()
+        audit.record("org.updated", organization=self.org, target=self.org,
+                     changes=audit.diff(self.org, before, ("name", "billing_email")))
         self.org.my_role = self.membership.role
         return Response(OrganizationSerializer(self.org).data)
 
     def delete(self, request, org_id):
+        audit.record("org.deleted", target=self.org, message=self.org.name)
         self.org.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -76,14 +82,19 @@ class MemberDetailView(OrgScopedMixin, APIView):
             raise ValidationError({"role": "Only an owner can grant or remove the owner role."})
         if member.role == Role.OWNER and role != Role.OWNER and self._owner_count() == 1:
             raise ValidationError({"role": "An organisation needs at least one owner."})
+        old_role = member.role
         member.role = role
         member.save(update_fields=["role"])
+        audit.record("member.role_changed", organization=self.org, target=member,
+                     message=member.user.email, changes={"role": [old_role, role]})
         return Response(MemberSerializer(member).data)
 
     def delete(self, request, org_id, member_id):
         member = self._get(member_id)
         if member.role == Role.OWNER and (self.membership.role != Role.OWNER or self._owner_count() == 1):
             raise ValidationError({"member": "You can't remove this owner."})
+        audit.record("member.removed", organization=self.org, target=member, message=member.user.email,
+                     metadata={"role": member.role})
         member.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -95,6 +106,7 @@ class LeaveOrganizationView(OrgScopedMixin, APIView):
     def post(self, request, org_id):
         if self.membership.role == Role.OWNER and self.org.memberships.filter(role=Role.OWNER).count() == 1:
             raise ValidationError({"member": "Make someone else an owner before you leave."})
+        audit.record("member.left", organization=self.org, target=self.membership, message=request.user.email)
         self.membership.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -113,6 +125,8 @@ class InvitationListCreateView(OrgScopedMixin, generics.ListCreateAPIView):
         with transaction.atomic():
             self.org.invitations.filter(email=email, accepted_at__isnull=True).delete()
             invitation = serializer.save(organization=self.org, invited_by=self.request.user)
+            audit.record("invitation.sent", organization=self.org, target=invitation, message=email,
+                         metadata={"role": invitation.role})
         send_invitation(invitation)
 
 
@@ -120,7 +134,9 @@ class InvitationRevokeView(OrgScopedMixin, APIView):
     required_role = Role.ADMIN
 
     def delete(self, request, org_id, invitation_id):
-        get_object_or_404(self.org.invitations, pk=invitation_id, accepted_at__isnull=True).delete()
+        invitation = get_object_or_404(self.org.invitations, pk=invitation_id, accepted_at__isnull=True)
+        audit.record("invitation.revoked", organization=self.org, target=invitation, message=invitation.email)
+        invitation.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -144,4 +160,6 @@ class InvitationAcceptView(APIView):
             membership = accept_invitation(invitation, request.user)
         except InvitationError as exc:
             return Response({"error": {"code": "invitation", "message": str(exc)}}, status=400)
+        audit.record("invitation.accepted", organization=membership.organization, target=membership,
+                     message=request.user.email, metadata={"role": membership.role})
         return Response({"organization_id": str(membership.organization_id), "role": membership.role})

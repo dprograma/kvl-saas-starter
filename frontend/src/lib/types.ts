@@ -37,3 +37,15 @@ export type Payment = {
   paid_at: string | null;
 };
 export type AuthResponse = { user: User; access: string; refresh: string; organization_id?: string };
+
+export type AuditEntry = {
+  id: number;
+  created_at: string;
+  actor_label: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  message: string;
+  changes: Record<string, [unknown, unknown]>;
+  metadata: Record<string, unknown>;
+};
