@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, Field } from "@/components/ui";
+import { Alert, Button, Card, Field, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -29,7 +29,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Profile</h1>
+      <PageHeader title="Profile" subtitle="Your account and organisation details." />
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <Card title="Your details">
         <form onSubmit={submit("/auth/me/", "PATCH", "Profile saved.")} className="grid gap-4 sm:max-w-md">

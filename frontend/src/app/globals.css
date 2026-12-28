@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+}
+
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Soft tinted canvas used behind app and auth pages. */
+.bg-canvas {
+  background-color: #f6f8fb;
+  background-image:
+    radial-gradient(900px 420px at 0% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
+    radial-gradient(800px 380px at 100% 0%, rgba(59, 130, 246, 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Dark hero with a green glow and a faint grid. */
+.bg-hero {
+  background-color: #07111f;
+  background-image:
+    radial-gradient(700px 380px at 50% -5%, rgba(16, 185, 129, 0.35), transparent 70%),
+    radial-gradient(600px 300px at 90% 30%, rgba(59, 130, 246, 0.18), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #34d399, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

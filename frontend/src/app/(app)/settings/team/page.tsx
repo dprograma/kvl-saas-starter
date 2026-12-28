@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, inputClass, PageHeader } from "@/components/ui";
 import { api, ApiError, formatDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Invitation, Member, Role } from "@/lib/types";
@@ -51,15 +51,15 @@ export default function TeamPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Team</h1>
+      <PageHeader title="Team" subtitle={`People who can access ${org.name}.`} />
       {error && <Alert>{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
 
       {isAdmin && (
         <Card title="Invite someone">
           <form onSubmit={invite} className="flex flex-wrap items-end gap-3">
-            <input name="email" type="email" required placeholder="name@company.com" className="min-w-60 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-            <select name="role" className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input name="email" type="email" required placeholder="name@company.com" className={`min-w-60 flex-1 ${inputClass}`} />
+            <select name="role" className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm">
               <option value="member">Member</option>
               <option value="admin">Admin</option>
             </select>
@@ -72,9 +72,14 @@ export default function TeamPage() {
         <ul className="divide-y divide-slate-100">
           {members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-              <div>
+              <div className="flex items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-100 to-blue-100 text-xs font-bold text-slate-700">
+                  {(m.full_name || m.email).split(/[\s@]+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("")}
+                </span>
+                <div>
                 <div className="font-medium">{m.full_name || m.email}{m.user_id === user?.id && " (you)"}</div>
                 <div className="text-slate-500">{m.email}</div>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 {isAdmin && m.user_id !== user?.id ? (

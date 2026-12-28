@@ -50,7 +50,7 @@ function LoginForm() {
   );
 
   return (
-    <AuthShell title="Sign in" footer={<>New here? <Link href="/register" className="text-emerald-700">Create an account</Link></>}>
+    <AuthShell title="Welcome back" subtitle="Sign in to your account." footer={<>New here? <Link href="/register" className="font-semibold text-emerald-700 hover:text-emerald-800">Create an account</Link></>}>
       <GoogleButton onCredential={google} />
       <form onSubmit={submit} className="space-y-4">
         {error && <Alert>{error}</Alert>}

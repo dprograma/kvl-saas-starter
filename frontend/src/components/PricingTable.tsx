@@ -24,50 +24,84 @@ export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceI
 
   const currencies = Array.from(new Set(plans.flatMap((p) => p.prices.map((x) => x.currency))));
 
+  const visible = plans.filter((p) => p.prices.some((x) => x.interval === interval && x.currency === currency));
+  const featured = visible.length === 3 ? visible[1].code : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-        <div className="inline-flex rounded-lg border border-slate-200 p-1">
+        <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm">
           {(["month", "year"] as const).map((i) => (
             <button
               key={i}
               onClick={() => setInterval(i)}
-              className={`rounded-md px-3 py-1 ${interval === i ? "bg-emerald-600 text-white" : "text-slate-600"}`}
+              className={`rounded-full px-4 py-1.5 font-medium transition ${interval === i ? "bg-slate-900 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
             >
-              {i === "month" ? "Monthly" : "Yearly (2 months free)"}
+              {i === "month" ? "Monthly" : (
+                <>Yearly <span className={interval === i ? "text-emerald-300" : "text-emerald-600"}>· 2 months free</span></>
+              )}
             </button>
           ))}
         </div>
         {currencies.length > 1 && (
-          <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1">
+          <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm">
             {currencies.map((c) => (
-              <option key={c}>{c}</option>
+              <button
+                key={c}
+                onClick={() => setCurrency(c)}
+                className={`rounded-full px-3 py-1.5 font-medium transition ${currency === c ? "bg-emerald-600 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                {c}
+              </button>
             ))}
-          </select>
+          </div>
         )}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {plans.map((plan) => {
-          const price = plan.prices.find((p) => p.interval === interval && p.currency === currency);
-          if (!price) return null;
+      <div className="grid gap-5 md:grid-cols-3">
+        {visible.map((plan) => {
+          const price = plan.prices.find((p) => p.interval === interval && p.currency === currency)!;
           const current = price.id === currentPriceId;
+          const hot = plan.code === featured;
           return (
-            <div key={plan.code} className={`flex flex-col rounded-xl border bg-white p-6 ${current ? "border-emerald-500 ring-2 ring-emerald-100" : "border-slate-200"}`}>
-              <h3 className="font-semibold">{plan.name}</h3>
-              <p className="mt-1 text-sm text-slate-600">{plan.description}</p>
-              <p className="mt-4 text-3xl font-bold">
-                {formatMoney(price.amount, price.currency)}
-                <span className="text-sm font-normal text-slate-500">/{interval === "month" ? "mo" : "yr"}</span>
+            <div
+              key={plan.code}
+              className={`relative flex flex-col rounded-2xl border bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-lg ${
+                current
+                  ? "border-emerald-500 shadow-md ring-4 ring-emerald-100"
+                  : hot
+                    ? "border-emerald-500/60 shadow-lg shadow-emerald-900/10"
+                    : "border-slate-200 shadow-sm"
+              }`}
+            >
+              {(hot || current) && (
+                <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-0.5 text-xs font-semibold text-white shadow">
+                  {current ? "Your plan" : "Most popular"}
+                </span>
+              )}
+              <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
+              <p className="mt-1 text-sm text-slate-500">{plan.description}</p>
+              <p className="mt-5 flex items-baseline gap-1">
+                <span className="text-4xl font-bold tracking-tight text-slate-900">{formatMoney(price.amount, price.currency)}</span>
+                <span className="text-sm text-slate-500">/{interval === "month" ? "month" : "year"}</span>
               </p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
+              <ul className="mt-6 flex-1 space-y-3 border-t border-slate-100 pt-6 text-sm text-slate-700">
                 {plan.features.map((f) => (
-                  <li key={f}>✓ {f}</li>
+                  <li key={f} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">✓</span>
+                    {f}
+                  </li>
                 ))}
               </ul>
               <button
                 disabled={current || disabled || busyPriceId === price.id}
                 onClick={() => onChoose(price, plan)}
-                className="mt-6 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:bg-slate-300"
+                className={`mt-8 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  hot && !current
+                    ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-700/20 hover:from-emerald-600 hover:to-emerald-700"
+                    : current
+                      ? "bg-slate-100 text-slate-500"
+                      : "bg-slate-900 text-white hover:bg-slate-800"
+                }`}
               >
                 {current ? "Current plan" : busyPriceId === price.id ? "Please wait…" : actionLabel?.(plan, price) ?? "Choose plan"}
               </button>

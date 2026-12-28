@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AuditEntry } from "@/lib/types";
@@ -92,13 +92,12 @@ export default function ActivityPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Activity</h1>
-      <p className="mt-1 text-sm text-slate-500">A permanent record of billing and team changes in {org.name}.</p>
+      <PageHeader title="Activity" subtitle={`A permanent record of billing and team changes in ${org.name}.`} />
       {error && <Alert>{error}</Alert>}
       <Card
         title="Recent activity"
         actions={
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm shadow-sm">
             {FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
