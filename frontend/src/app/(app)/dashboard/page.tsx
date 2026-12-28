@@ -60,20 +60,20 @@ export default function Dashboard() {
           )}
         </Stat>
         <Stat label="Team" value={members === null ? "…" : `${members} ${members === 1 ? "member" : "members"}`}>
-          <Link href="/settings/team" className="font-medium text-emerald-700 hover:text-emerald-800">Invite people →</Link>
+          <Link href="/settings/team" className="font-medium text-brand-700 hover:text-brand-800">Invite people →</Link>
         </Stat>
       </div>
 
-      <section className="relative overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-white/70 p-10 text-center">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-lg shadow-emerald-700/20">
+      <section className="relative overflow-hidden rounded-lg border-2 border-dashed border-stone-300 bg-card/60 p-12 text-center">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-md border border-ink bg-brand-400 text-ink shadow-hard-sm">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" />
           </svg>
         </div>
-        <h2 className="mt-5 text-lg font-semibold text-slate-900">Your product goes here</h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">
-          This is where your app&apos;s main screen lives. Use <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">HasActiveSubscription</code> or{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">requires_feature(&quot;reports&quot;)</code> on your API views to gate paid features by plan.
+        <h2 className="mt-5 text-2xl font-semibold text-ink">Your product goes here</h2>
+        <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-stone-500">
+          This is where your app&apos;s main screen lives. Use <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">HasActiveSubscription</code> or{" "}
+          <code className="rounded bg-stone-100 px-1 py-0.5 text-xs">requires_feature(&quot;reports&quot;)</code> on your API views to gate paid features by plan.
         </p>
       </section>
     </>
@@ -82,10 +82,10 @@ export default function Dashboard() {
 
 function Stat({ label, value, children }: { label: string; value: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm shadow-slate-200/60">
-      <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-2 text-xl font-semibold tracking-tight text-slate-900">{value}</p>
-      {children && <div className="mt-2 text-sm text-slate-500">{children}</div>}
+    <div className="rounded-lg border border-line bg-card p-5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">{label}</p>
+      <p className="mt-2 font-display text-2xl font-semibold text-ink">{value}</p>
+      {children && <div className="mt-2 text-sm text-stone-500">{children}</div>}
     </div>
   );
 }
@@ -93,12 +93,12 @@ function Stat({ label, value, children }: { label: string; value: string; childr
 function PlanBanner({ sub }: { sub: Subscription }) {
   if (sub.status === "trialing")
     return (
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white shadow-lg shadow-emerald-900/10">
+      <div className="bg-adire flex flex-wrap items-center justify-between gap-4 rounded-lg border border-ink px-6 py-5 text-paper shadow-hard">
         <div>
-          <p className="font-semibold">You&apos;re on a free trial of {sub.plan.name}</p>
-          <p className="text-sm text-emerald-50">Your trial ends on {formatDate(sub.current_period_end)}. Choose a plan to keep everything running.</p>
+          <p className="font-display text-xl font-semibold">You&apos;re on a free trial of {sub.plan.name}</p>
+          <p className="mt-0.5 text-sm text-paper/75">Your trial ends on {formatDate(sub.current_period_end)}. Choose a plan to keep everything running.</p>
         </div>
-        <Link href="/settings/billing" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow hover:bg-emerald-50">
+        <Link href="/settings/billing" className="rounded-md border border-ink bg-brand-400 px-4 py-2 text-sm font-semibold text-ink shadow-hard-sm hover:bg-brand-300">
           Choose a plan
         </Link>
       </div>

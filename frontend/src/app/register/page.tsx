@@ -52,7 +52,7 @@ function RegisterForm() {
     <AuthShell
       title="Create your account"
       subtitle="Start with a 14-day free trial. No card needed."
-      footer={<>Already have an account? <Link href="/login" className="font-semibold text-emerald-700 hover:text-emerald-800">Sign in</Link></>}
+      footer={<>Already have an account? <Link href="/login" className="font-semibold text-brand-700 hover:text-brand-800">Sign in</Link></>}
     >
       <GoogleButton onCredential={google} />
       <form onSubmit={submit} className="space-y-4">

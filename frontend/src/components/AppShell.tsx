@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading || !user) {
     return (
       <div className="bg-canvas flex min-h-screen items-center justify-center">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="bg-canvas min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/75 backdrop-blur-lg">
+      <header className="sticky top-0 z-20 border-b border-ink bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-8">
             <Logo href="/dashboard" />
@@ -51,8 +51,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={n.href}
                   href={n.href}
-                  className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                    pathname.startsWith(n.href) ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  className={`relative px-3 py-1.5 font-medium transition ${
+                    pathname.startsWith(n.href)
+                      ? "text-ink after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[3px] after:bg-brand-500"
+                      : "text-stone-500 hover:text-ink"
                   }`}
                 >
                   {n.label}
@@ -62,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3 text-sm">
             {user.is_staff && (
-              <Link href="/admin" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+              <Link href="/admin" className="rounded-md border border-ink bg-ink px-2.5 py-1.5 text-xs font-semibold text-paper hover:bg-stone-800">
                 Staff console
               </Link>
             )}
@@ -70,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <select
                 value={org?.id}
                 onChange={(e) => setOrgId(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 shadow-sm"
+                className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 shadow-sm"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -79,9 +81,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </select>
             ) : (
-              <span className="hidden font-medium text-slate-700 md:inline">{org?.name}</span>
+              <span className="hidden font-medium text-stone-700 md:inline">{org?.name}</span>
             )}
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-blue-500 text-xs font-bold text-white" title={user.email}>
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-ink bg-brand-400 text-xs font-bold text-ink" title={user.email}>
               {initials}
             </span>
             <button
@@ -89,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 await signOut();
                 router.replace("/login");
               }}
-              className="text-slate-500 hover:text-slate-900"
+              className="text-stone-500 hover:text-stone-900"
             >
               Sign out
             </button>
@@ -100,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={n.href}
               href={n.href}
-              className={`whitespace-nowrap rounded-lg px-3 py-1 ${pathname.startsWith(n.href) ? "bg-slate-900 text-white" : "text-slate-600"}`}
+              className={`whitespace-nowrap rounded-lg px-3 py-1 ${pathname.startsWith(n.href) ? "bg-ink text-paper" : "text-stone-600"}`}
             >
               {n.label}
             </Link>

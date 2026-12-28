@@ -28,28 +28,28 @@ export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceI
   const featured = visible.length === 3 ? visible[1].code : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-        <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="inline-flex rounded-md border border-ink bg-card p-1">
           {(["month", "year"] as const).map((i) => (
             <button
               key={i}
               onClick={() => setInterval(i)}
-              className={`rounded-full px-4 py-1.5 font-medium transition ${interval === i ? "bg-slate-900 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
+              className={`rounded px-4 py-1.5 font-semibold transition ${interval === i ? "bg-ink text-paper" : "text-stone-600 hover:text-ink"}`}
             >
               {i === "month" ? "Monthly" : (
-                <>Yearly <span className={interval === i ? "text-emerald-300" : "text-emerald-600"}>· 2 months free</span></>
+                <>Yearly <span className={interval === i ? "text-brand-300" : "text-brand-600"}>· 2 months free</span></>
               )}
             </button>
           ))}
         </div>
         {currencies.length > 1 && (
-          <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="inline-flex rounded-md border border-ink bg-card p-1">
             {currencies.map((c) => (
               <button
                 key={c}
                 onClick={() => setCurrency(c)}
-                className={`rounded-full px-3 py-1.5 font-medium transition ${currency === c ? "bg-emerald-600 text-white shadow" : "text-slate-600 hover:text-slate-900"}`}
+                className={`rounded px-3 py-1.5 font-semibold transition ${currency === c ? "bg-brand-500 text-white" : "text-stone-600 hover:text-ink"}`}
               >
                 {c}
               </button>
@@ -57,37 +57,33 @@ export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceI
           </div>
         )}
       </div>
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid items-stretch gap-6 md:grid-cols-3">
         {visible.map((plan) => {
           const price = plan.prices.find((p) => p.interval === interval && p.currency === currency)!;
           const current = price.id === currentPriceId;
-          const hot = plan.code === featured;
+          const hot = plan.code === featured && !current;
           return (
             <div
               key={plan.code}
-              className={`relative flex flex-col rounded-2xl border bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-lg ${
-                current
-                  ? "border-emerald-500 shadow-md ring-4 ring-emerald-100"
-                  : hot
-                    ? "border-emerald-500/60 shadow-lg shadow-emerald-900/10"
-                    : "border-slate-200 shadow-sm"
+              className={`relative flex flex-col rounded-lg border border-ink p-7 transition hover:-translate-y-1 ${
+                hot ? "bg-adire text-paper shadow-hard md:-my-3 md:py-10" : current ? "bg-brand-50 shadow-hard" : "bg-card shadow-hard-sm"
               }`}
             >
               {(hot || current) && (
-                <span className="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-0.5 text-xs font-semibold text-white shadow">
+                <span className={`absolute -top-3 right-6 rounded-sm border border-ink px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${hot ? "bg-brand-400 text-ink" : "bg-ink text-paper"}`}>
                   {current ? "Your plan" : "Most popular"}
                 </span>
               )}
-              <h3 className="text-lg font-semibold text-slate-900">{plan.name}</h3>
-              <p className="mt-1 text-sm text-slate-500">{plan.description}</p>
-              <p className="mt-5 flex items-baseline gap-1">
-                <span className="text-4xl font-bold tracking-tight text-slate-900">{formatMoney(price.amount, price.currency)}</span>
-                <span className="text-sm text-slate-500">/{interval === "month" ? "month" : "year"}</span>
+              <h3 className="font-display text-2xl font-semibold">{plan.name}</h3>
+              <p className={`mt-1 text-sm ${hot ? "text-paper/70" : "text-stone-600"}`}>{plan.description}</p>
+              <p className="mt-6 flex items-baseline gap-1.5">
+                <span className="font-display text-5xl font-semibold tracking-tight">{formatMoney(price.amount, price.currency)}</span>
+                <span className={`text-sm ${hot ? "text-paper/70" : "text-stone-500"}`}>/{interval === "month" ? "mo" : "yr"}</span>
               </p>
-              <ul className="mt-6 flex-1 space-y-3 border-t border-slate-100 pt-6 text-sm text-slate-700">
+              <ul className={`mt-7 flex-1 space-y-3 border-t border-dashed pt-6 text-sm ${hot ? "border-paper/30" : "border-stone-300"}`}>
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">✓</span>
+                    <span className={`mt-1.5 h-1.5 w-3 shrink-0 rounded-full ${hot ? "bg-brand-300" : "bg-brand-500"}`} />
                     {f}
                   </li>
                 ))}
@@ -95,12 +91,12 @@ export function PricingTable({ currentPriceId, onChoose, actionLabel, busyPriceI
               <button
                 disabled={current || disabled || busyPriceId === price.id}
                 onClick={() => onChoose(price, plan)}
-                className={`mt-8 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  hot && !current
-                    ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-700/20 hover:from-emerald-600 hover:to-emerald-700"
+                className={`mt-8 rounded-md border px-4 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  hot
+                    ? "border-ink bg-brand-400 text-ink hover:bg-brand-300"
                     : current
-                      ? "bg-slate-100 text-slate-500"
-                      : "bg-slate-900 text-white hover:bg-slate-800"
+                      ? "border-stone-300 bg-transparent text-stone-500"
+                      : "border-ink bg-ink text-paper hover:bg-stone-800"
                 }`}
               >
                 {current ? "Current plan" : busyPriceId === price.id ? "Please wait…" : actionLabel?.(plan, price) ?? "Choose plan"}

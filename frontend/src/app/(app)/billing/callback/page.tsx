@@ -34,11 +34,11 @@ function Callback() {
   return (
     <Card title="Payment">
       {error && <Alert>{error}</Alert>}
-      {!error && (!payment || payment.state === "pending") && <p className="text-sm text-slate-600">Confirming your payment…</p>}
+      {!error && (!payment || payment.state === "pending") && <p className="text-sm text-stone-600">Confirming your payment…</p>}
       {payment?.state === "success" && <Alert kind="success">Payment received. Your {payment.plan_name} plan is active.</Alert>}
       {payment?.state === "refunded" && <Alert kind="success">Your new card is saved. The small verification charge has been refunded.</Alert>}
       {payment?.state === "failed" && <Alert>Payment failed: {payment.failure_reason || "please try again."}</Alert>}
-      <Link href="/settings/billing" className="mt-4 inline-block text-sm text-emerald-700">Back to billing</Link>
+      <Link href="/settings/billing" className="mt-4 inline-block text-sm text-brand-700">Back to billing</Link>
     </Card>
   );
 }

@@ -40,7 +40,7 @@ export default function OrganizationPage() {
     <>
       <PageHeader
         title={org.name}
-        subtitle={<Link href="/admin/organizations" className="text-emerald-700">← All organisations</Link>}
+        subtitle={<Link href="/admin/organizations" className="text-brand-700">← All organisations</Link>}
         actions={<ActionButton onClick={() => setEditing((v) => !v)}>{editing ? "Close" : "Edit details"}</ActionButton>}
       />
       {action.error && <Notice>{action.error}</Notice>}

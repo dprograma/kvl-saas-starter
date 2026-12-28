@@ -115,30 +115,30 @@ export default function BillingPage() {
 
       {sub && (
         <Card title="Current plan">
-          <dl className="grid gap-4 text-sm sm:grid-cols-3 [&>div]:rounded-xl [&>div]:bg-slate-50 [&>div]:p-4">
+          <dl className="grid gap-4 text-sm sm:grid-cols-3 [&>div]:rounded-md [&>div]:border [&>div]:border-line [&>div]:bg-paper [&>div]:p-4">
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">Plan</dt>
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Plan</dt>
               <dd className="mt-1 font-semibold">
                 {sub.plan.name} · {formatMoney(sub.price.amount, sub.price.currency)}/{sub.price.interval === "month" ? "mo" : "yr"}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">Status</dt>
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Status</dt>
               <dd className="mt-1 font-semibold"><Badge tone={STATUS_TONE[sub.status]}>{STATUS_LABEL[sub.status]}</Badge>{sub.cancel_at_period_end ? " (ends at period end)" : ""}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">{sub.status === "trialing" ? "Trial ends" : sub.cancel_at_period_end ? "Access until" : "Renews on"}</dt>
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">{sub.status === "trialing" ? "Trial ends" : sub.cancel_at_period_end ? "Access until" : "Renews on"}</dt>
               <dd className="mt-1 font-semibold">{formatDate(sub.current_period_end)}</dd>
             </div>
             {sub.has_payment_method && (
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">Card</dt>
+                <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Card</dt>
                 <dd className="mt-1 font-semibold capitalize">{sub.card_brand} •••• {sub.card_last4} {sub.card_exp && `(exp ${sub.card_exp})`}</dd>
               </div>
             )}
             {sub.pending_plan && (
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">Scheduled change</dt>
+                <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Scheduled change</dt>
                 <dd className="mt-1 font-semibold">To {sub.pending_plan.name} at next renewal</dd>
               </div>
             )}
@@ -186,7 +186,7 @@ export default function BillingPage() {
               hasPaidPlan ? (sub!.pending_price?.id === price.id ? "Scheduled" : `Switch to ${plan.name}`) : `Pay with ${price.currency === "NGN" ? "Paystack" : "card"}`
             }
           />
-          {hasPaidPlan && <p className="mt-4 text-xs text-slate-500">Plan changes take effect at your next renewal.</p>}
+          {hasPaidPlan && <p className="mt-4 text-xs text-stone-500">Plan changes take effect at your next renewal.</p>}
         </Card>
       )}
 
@@ -194,7 +194,7 @@ export default function BillingPage() {
         <Card title="Payment history">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-slate-500">
+              <thead className="text-xs uppercase tracking-wider text-stone-500">
                 <tr>
                   <th className="py-2">Date</th>
                   <th>Description</th>
@@ -205,12 +205,12 @@ export default function BillingPage() {
               </thead>
               <tbody>
                 {payments.map((p) => (
-                  <tr key={p.id} className="border-t border-slate-100">
+                  <tr key={p.id} className="border-t border-stone-100">
                     <td className="py-3">{formatDate(p.paid_at ?? p.created_at)}</td>
                     <td>{p.plan_name} ({p.purpose.replace("_", " ")})</td>
                     <td>{formatMoney(p.amount, p.currency)}</td>
                     <td title={p.failure_reason}><Badge tone={PAY_TONE[p.state] ?? "gray"}>{p.state}</Badge></td>
-                    <td className="font-mono text-xs text-slate-500">{p.reference}</td>
+                    <td className="font-mono text-xs text-stone-500">{p.reference}</td>
                   </tr>
                 ))}
               </tbody>

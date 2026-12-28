@@ -45,7 +45,7 @@ function Subscriptions() {
                     Card: {s.has_payment_method ? `${s.card_brand} •••• ${s.card_last4}` : "none"} · failed attempts {s.retry_count}
                     {s.next_retry_at && ` · next retry ${when(s.next_retry_at)}`}
                     {s.pending_price && ` · moving to ${s.pending_price}`} ·{" "}
-                    <a href={`/admin/organizations/${s.organization.id}`} className="text-emerald-700">open organisation</a>
+                    <a href={`/admin/organizations/${s.organization.id}`} className="text-brand-700">open organisation</a>
                   </p>
                   <SubscriptionActions sub={s} onDone={reload} />
                 </div>
