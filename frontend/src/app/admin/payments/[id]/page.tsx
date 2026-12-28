@@ -42,7 +42,7 @@ export default function PaymentPage() {
     <>
       <PageHeader
         title={`${money(p.amount, p.currency)} · ${p.organization.name}`}
-        subtitle={<Link href="/admin/payments" className="text-emerald-700">← All payments</Link>}
+        subtitle={<Link href="/admin/payments" className="text-brand-700">← All payments</Link>}
         actions={
           <>
             {p.state === "pending" && (
@@ -80,7 +80,7 @@ export default function PaymentPage() {
           items={[
             ["State", <Badge key="s" value={p.state} />],
             ["Purpose", `${p.plan} · ${p.purpose.replace("_", " ")}`],
-            ["Organisation", <Link key="o" href={`/admin/organizations/${p.organization.id}`} className="text-emerald-700">{p.organization.name}</Link>],
+            ["Organisation", <Link key="o" href={`/admin/organizations/${p.organization.id}`} className="text-brand-700">{p.organization.name}</Link>],
             ["Reference", <span key="r" className="font-mono text-xs">{p.reference}</span>],
             ["Gateway", p.gateway],
             ["Gateway transaction", p.gateway_transaction_id || "—"],

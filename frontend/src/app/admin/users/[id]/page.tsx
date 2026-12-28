@@ -45,7 +45,7 @@ export default function UserPage() {
 
   return (
     <>
-      <PageHeader title={u.email} subtitle={<Link href="/admin/users" className="text-emerald-700">← All users</Link>} />
+      <PageHeader title={u.email} subtitle={<Link href="/admin/users" className="text-brand-700">← All users</Link>} />
       {actionError && <Notice>{actionError}</Notice>}
       {message && <Notice kind="success">{message}</Notice>}
       <Panel title="Account">

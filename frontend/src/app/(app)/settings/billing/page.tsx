@@ -2,10 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PricingTable } from "@/components/PricingTable";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, Badge, PageHeader } from "@/components/ui";
 import { api, ApiError, formatDate, formatMoney } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Payment, Price, Subscription } from "@/lib/types";
+
+const STATUS_TONE: Record<Subscription["status"], "blue" | "green" | "red" | "gray"> = {
+  trialing: "blue",
+  active: "green",
+  past_due: "red",
+  cancelled: "gray",
+  expired: "gray",
+};
+const PAY_TONE: Record<string, "green" | "red" | "amber" | "purple"> = { success: "green", failed: "red", pending: "amber", refunded: "purple" };
 
 const STATUS_LABEL: Record<Subscription["status"], string> = {
   trialing: "Free trial",
@@ -99,38 +108,38 @@ export default function BillingPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Billing</h1>
+      <PageHeader title="Billing" subtitle="Your plan, payment method and invoices." />
       {error && <Alert>{error}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
       {!canManage && <Alert kind="info">Only owners and admins can change billing.</Alert>}
 
       {sub && (
         <Card title="Current plan">
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <dl className="grid gap-4 text-sm sm:grid-cols-3 [&>div]:rounded-md [&>div]:border [&>div]:border-line [&>div]:bg-paper [&>div]:p-4">
             <div>
-              <dt className="text-slate-500">Plan</dt>
-              <dd className="font-medium">
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Plan</dt>
+              <dd className="mt-1 font-semibold">
                 {sub.plan.name} · {formatMoney(sub.price.amount, sub.price.currency)}/{sub.price.interval === "month" ? "mo" : "yr"}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Status</dt>
-              <dd className="font-medium">{STATUS_LABEL[sub.status]}{sub.cancel_at_period_end ? " (ends at period end)" : ""}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Status</dt>
+              <dd className="mt-1 font-semibold"><Badge tone={STATUS_TONE[sub.status]}>{STATUS_LABEL[sub.status]}</Badge>{sub.cancel_at_period_end ? " (ends at period end)" : ""}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">{sub.status === "trialing" ? "Trial ends" : sub.cancel_at_period_end ? "Access until" : "Renews on"}</dt>
-              <dd className="font-medium">{formatDate(sub.current_period_end)}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">{sub.status === "trialing" ? "Trial ends" : sub.cancel_at_period_end ? "Access until" : "Renews on"}</dt>
+              <dd className="mt-1 font-semibold">{formatDate(sub.current_period_end)}</dd>
             </div>
             {sub.has_payment_method && (
               <div>
-                <dt className="text-slate-500">Card</dt>
-                <dd className="font-medium capitalize">{sub.card_brand} •••• {sub.card_last4} {sub.card_exp && `(exp ${sub.card_exp})`}</dd>
+                <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Card</dt>
+                <dd className="mt-1 font-semibold capitalize">{sub.card_brand} •••• {sub.card_last4} {sub.card_exp && `(exp ${sub.card_exp})`}</dd>
               </div>
             )}
             {sub.pending_plan && (
               <div>
-                <dt className="text-slate-500">Scheduled change</dt>
-                <dd className="font-medium">To {sub.pending_plan.name} at next renewal</dd>
+                <dt className="text-xs font-medium uppercase tracking-wider text-stone-500">Scheduled change</dt>
+                <dd className="mt-1 font-semibold">To {sub.pending_plan.name} at next renewal</dd>
               </div>
             )}
           </dl>
@@ -177,7 +186,7 @@ export default function BillingPage() {
               hasPaidPlan ? (sub!.pending_price?.id === price.id ? "Scheduled" : `Switch to ${plan.name}`) : `Pay with ${price.currency === "NGN" ? "Paystack" : "card"}`
             }
           />
-          {hasPaidPlan && <p className="mt-4 text-xs text-slate-500">Plan changes take effect at your next renewal.</p>}
+          {hasPaidPlan && <p className="mt-4 text-xs text-stone-500">Plan changes take effect at your next renewal.</p>}
         </Card>
       )}
 
@@ -185,7 +194,7 @@ export default function BillingPage() {
         <Card title="Payment history">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-slate-500">
+              <thead className="text-xs uppercase tracking-wider text-stone-500">
                 <tr>
                   <th className="py-2">Date</th>
                   <th>Description</th>
@@ -196,12 +205,12 @@ export default function BillingPage() {
               </thead>
               <tbody>
                 {payments.map((p) => (
-                  <tr key={p.id} className="border-t border-slate-100">
-                    <td className="py-2">{formatDate(p.paid_at ?? p.created_at)}</td>
+                  <tr key={p.id} className="border-t border-stone-100">
+                    <td className="py-3">{formatDate(p.paid_at ?? p.created_at)}</td>
                     <td>{p.plan_name} ({p.purpose.replace("_", " ")})</td>
                     <td>{formatMoney(p.amount, p.currency)}</td>
-                    <td className={p.state === "failed" ? "text-red-600" : ""} title={p.failure_reason}>{p.state}</td>
-                    <td className="font-mono text-xs">{p.reference}</td>
+                    <td title={p.failure_reason}><Badge tone={PAY_TONE[p.state] ?? "gray"}>{p.state}</Badge></td>
+                    <td className="font-mono text-xs text-stone-500">{p.reference}</td>
                   </tr>
                 ))}
               </tbody>

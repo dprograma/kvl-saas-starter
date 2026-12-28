@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell title="Reset your password" footer={<Link href="/login" className="text-emerald-700">Back to sign in</Link>}>
+    <AuthShell title="Reset your password" footer={<Link href="/login" className="font-semibold text-brand-700 hover:text-brand-800">Back to sign in</Link>}>
       {sent ? (
         <Alert kind="success">If that email has an account, a reset link is on its way.</Alert>
       ) : (

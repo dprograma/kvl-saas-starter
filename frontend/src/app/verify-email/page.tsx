@@ -18,7 +18,7 @@ function Verify() {
 
   return (
     <AuthShell title="Email verification">
-      {state === "working" && <p className="text-sm text-slate-600">Checking your link…</p>}
+      {state === "working" && <p className="text-sm text-stone-600">Checking your link…</p>}
       {state === "ok" && <Alert kind="success">Your email is confirmed. <Link href="/dashboard" className="underline">Continue</Link></Alert>}
       {state === "bad" && <Alert>This link is invalid or has expired. Sign in to request a new one.</Alert>}
     </AuthShell>

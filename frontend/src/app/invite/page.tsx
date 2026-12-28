@@ -48,10 +48,10 @@ function Invite() {
             <Button className="w-full" loading={busy} onClick={accept}>Accept invitation</Button>
           ) : (
             <div className="space-y-2">
-              <Link href={`/register?invite=${token}&email=${encodeURIComponent(info.email)}`} className="block rounded-lg bg-emerald-600 px-4 py-2 text-center font-medium text-white">
+              <Link href={`/register?invite=${token}&email=${encodeURIComponent(info.email)}`} className="block rounded-lg bg-brand-600 px-4 py-2 text-center font-medium text-white">
                 Create an account
               </Link>
-              <Link href={`/login?next=${encodeURIComponent(`/invite?token=${token}`)}`} className="block text-center text-emerald-700">
+              <Link href={`/login?next=${encodeURIComponent(`/invite?token=${token}`)}`} className="block text-center text-brand-700">
                 I already have an account
               </Link>
             </div>

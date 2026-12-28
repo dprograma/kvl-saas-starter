@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card } from "@/components/ui";
+import { Alert, Button, Card, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AuditEntry } from "@/lib/types";
@@ -92,13 +92,12 @@ export default function ActivityPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Activity</h1>
-      <p className="mt-1 text-sm text-slate-500">A permanent record of billing and team changes in {org.name}.</p>
+      <PageHeader title="Activity" subtitle={`A permanent record of billing and team changes in ${org.name}.`} />
       {error && <Alert>{error}</Alert>}
       <Card
         title="Recent activity"
         actions={
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-sm shadow-sm">
             {FILTERS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -108,17 +107,17 @@ export default function ActivityPage() {
         }
       >
         {entries.length === 0 && !loading ? (
-          <p className="text-sm text-slate-500">Nothing here yet.</p>
+          <p className="text-sm text-stone-500">Nothing here yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-stone-100">
             {entries.map((e) => (
               <li key={e.id} className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-baseline sm:gap-4">
-                <span className="w-32 shrink-0 text-slate-500">{when(e.created_at)}</span>
+                <span className="w-32 shrink-0 text-stone-500">{when(e.created_at)}</span>
                 <span className="flex-1">
                   <span className="font-medium">{LABELS[e.action] ?? e.action}</span>
-                  {e.message && <span className="text-slate-600"> · {e.message}</span>}
+                  {e.message && <span className="text-stone-600"> · {e.message}</span>}
                 </span>
-                <span className="text-slate-500">{who(e.actor_label)}</span>
+                <span className="text-stone-500">{who(e.actor_label)}</span>
               </li>
             ))}
           </ul>

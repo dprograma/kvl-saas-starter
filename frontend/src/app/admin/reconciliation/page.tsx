@@ -61,7 +61,7 @@ function Reconciliation() {
               <button onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 text-left text-sm">
                 <span className="w-44 font-medium">{when(r.started_at)}</span>
                 <span className="text-slate-600">checked {r.checked}</span>
-                <span className={r.corrected ? "font-medium text-emerald-700" : "text-slate-500"}>corrected {r.corrected}</span>
+                <span className={r.corrected ? "font-medium text-brand-700" : "text-slate-500"}>corrected {r.corrected}</span>
                 <span className="text-slate-500">pending {r.still_pending}</span>
                 <span className={r.flagged ? "font-medium text-amber-700" : "text-slate-500"}>flagged {r.flagged}</span>
                 <span className={r.errors ? "font-medium text-red-700" : "text-slate-500"}>errors {r.errors}</span>

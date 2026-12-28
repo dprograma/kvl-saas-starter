@@ -55,7 +55,7 @@ export default function OverviewPage() {
           <p className="text-sm text-slate-700">
             {when(run.started_at)} · checked {run.checked}, corrected {run.corrected}, still pending {run.still_pending}, flagged {run.flagged},
             errors {run.errors} ·{" "}
-            <a href={`/admin/reconciliation?run=${run.id}`} className="text-emerald-700">
+            <a href={`/admin/reconciliation?run=${run.id}`} className="text-brand-700">
               details
             </a>
           </p>

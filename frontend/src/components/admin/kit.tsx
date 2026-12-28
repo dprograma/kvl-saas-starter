@@ -7,10 +7,10 @@ import { ApiError } from "@/lib/api";
 import { query, staff, type Paged } from "@/lib/admin";
 
 const TONES: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  confirmed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  late_success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  active: "bg-green-50 text-green-700 ring-green-200",
+  success: "bg-green-50 text-green-700 ring-green-200",
+  confirmed: "bg-green-50 text-green-700 ring-green-200",
+  late_success: "bg-green-50 text-green-700 ring-green-200",
   trialing: "bg-sky-50 text-sky-700 ring-sky-200",
   pending: "bg-amber-50 text-amber-700 ring-amber-200",
   past_due: "bg-amber-50 text-amber-800 ring-amber-200",
@@ -69,7 +69,7 @@ export function Stat({ label, value, hint, href, tone }: { label: string; value:
 }
 
 export function Notice({ kind = "error", children }: { kind?: "error" | "success"; children: ReactNode }) {
-  const cls = kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700";
+  const cls = kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-700";
   return <div className={`rounded-lg border px-4 py-3 text-sm ${cls}`}>{children}</div>;
 }
 

@@ -37,7 +37,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-center">
         <h1 className="text-xl font-semibold">Staff only</h1>
         <p className="text-sm text-slate-500">This area is for the people who run the platform.</p>
-        <Link href="/dashboard" className="text-sm text-emerald-700">
+        <Link href="/dashboard" className="text-sm text-brand-700">
           Back to your dashboard
         </Link>
       </div>

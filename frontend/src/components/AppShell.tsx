@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import { Logo } from "@/components/ui";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
@@ -26,23 +27,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const nav = NAV.filter((n) => !("adminOnly" in n) || isAdmin);
 
   if (loading || !user) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading…</div>;
+    return (
+      <div className="bg-canvas flex min-h-screen items-center justify-center">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
+      </div>
+    );
   }
 
+  const initials = (user.full_name || user.email)
+    .split(/[\s@]+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("");
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="font-bold text-emerald-700">
-              {process.env.NEXT_PUBLIC_APP_NAME || "KVL SaaS"}
-            </Link>
-            <nav className="hidden gap-4 text-sm sm:flex">
+    <div className="bg-canvas min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-ink bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-8">
+            <Logo href="/dashboard" />
+            <nav className="hidden gap-1 text-sm sm:flex">
               {nav.map((n) => (
                 <Link
                   key={n.href}
                   href={n.href}
-                  className={pathname.startsWith(n.href) ? "font-medium text-slate-900" : "text-slate-500 hover:text-slate-800"}
+                  className={`relative px-3 py-1.5 font-medium transition ${
+                    pathname.startsWith(n.href)
+                      ? "text-ink after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[3px] after:bg-brand-500"
+                      : "text-stone-500 hover:text-ink"
+                  }`}
                 >
                   {n.label}
                 </Link>
@@ -51,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-3 text-sm">
             {user.is_staff && (
-              <Link href="/admin" className="rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white">
+              <Link href="/admin" className="rounded-md border border-ink bg-ink px-2.5 py-1.5 text-xs font-semibold text-paper hover:bg-stone-800">
                 Staff console
               </Link>
             )}
@@ -59,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <select
                 value={org?.id}
                 onChange={(e) => setOrgId(e.target.value)}
-                className="rounded-md border border-slate-300 px-2 py-1"
+                className="rounded-lg border border-stone-200 bg-white px-2 py-1.5 shadow-sm"
               >
                 {orgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -68,28 +81,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </select>
             ) : (
-              <span className="text-slate-600">{org?.name}</span>
+              <span className="hidden font-medium text-stone-700 md:inline">{org?.name}</span>
             )}
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-ink bg-brand-400 text-xs font-bold text-ink" title={user.email}>
+              {initials}
+            </span>
             <button
               onClick={async () => {
                 await signOut();
                 router.replace("/login");
               }}
-              className="text-slate-500 hover:text-slate-800"
+              className="text-stone-500 hover:text-stone-900"
             >
               Sign out
             </button>
           </div>
         </div>
-        <nav className="flex gap-4 overflow-x-auto px-4 pb-2 text-sm sm:hidden">
+        <nav className="flex gap-1 overflow-x-auto px-4 pb-2 text-sm sm:hidden">
           {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="text-slate-600">
+            <Link
+              key={n.href}
+              href={n.href}
+              className={`whitespace-nowrap rounded-lg px-3 py-1 ${pathname.startsWith(n.href) ? "bg-ink text-paper" : "text-stone-600"}`}
+            >
               {n.label}
             </Link>
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">{children}</main>
     </div>
   );
 }

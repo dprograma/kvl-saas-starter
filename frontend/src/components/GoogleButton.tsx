@@ -33,8 +33,8 @@ export function GoogleButton({ onCredential }: { onCredential: (idToken: string)
     <>
       <Script src="https://accounts.google.com/gsi/client" onReady={() => setReady(true)} />
       <div className="flex justify-center" ref={ref} />
-      <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
-        <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
+      <div className="my-4 flex items-center gap-3 text-xs text-stone-400">
+        <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
       </div>
     </>
   );

@@ -43,7 +43,7 @@ function Audit() {
               <span>
                 <span className="font-mono text-xs text-slate-800">{r.action}</span>
                 {r.organization && (
-                  <a href={`/admin/organizations/${r.organization.id}`} className="ml-2 text-emerald-700">
+                  <a href={`/admin/organizations/${r.organization.id}`} className="ml-2 text-brand-700">
                     {r.organization.name}
                   </a>
                 )}
