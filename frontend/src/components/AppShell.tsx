@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-ink bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-8">
-            <Logo href="/dashboard" />
+            <Logo href="/" />
             <nav className="hidden gap-1 text-sm sm:flex">
               {nav.map((n) => (
                 <Link

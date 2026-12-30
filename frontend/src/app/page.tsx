@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PricingTable } from "@/components/PricingTable";
 import { Logo } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 
 // Everything on this page is placeholder marketing copy. Replace it with your product's story.
 
@@ -16,6 +17,7 @@ const FEATURES = [
 
 export default function Home() {
   const router = useRouter();
+  const { user } = useAuth();
   const name = process.env.NEXT_PUBLIC_APP_NAME || "KVL SaaS";
   return (
     <main className="bg-canvas text-ink">
@@ -24,10 +26,18 @@ export default function Home() {
         <nav className="flex items-center gap-1 text-sm font-medium sm:gap-7">
           <a href="#features" className="hidden hover:text-brand-600 sm:block">Features</a>
           <a href="#pricing" className="hidden hover:text-brand-600 sm:block">Pricing</a>
-          <Link href="/login" className="px-2 hover:text-brand-600">Sign in</Link>
-          <Link href="/register" className="rounded-md border border-ink bg-ink px-4 py-2 font-semibold text-paper hover:bg-stone-800">
-            Start free trial
-          </Link>
+          {user ? (
+            <Link href="/dashboard" className="rounded-md border border-ink bg-ink px-4 py-2 font-semibold text-paper hover:bg-stone-800">
+              Go to dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className="px-2 hover:text-brand-600">Sign in</Link>
+              <Link href="/register" className="rounded-md border border-ink bg-ink px-4 py-2 font-semibold text-paper hover:bg-stone-800">
+                Start free trial
+              </Link>
+            </>
+          )}
         </nav>
       </header>
 
@@ -44,16 +54,16 @@ export default function Home() {
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-5">
             <Link
-              href="/register"
+              href={user ? "/dashboard" : "/register"}
               className="rounded-md border border-ink bg-brand-500 px-6 py-3.5 font-semibold text-white shadow-hard transition hover:-translate-y-0.5 hover:bg-brand-600"
             >
-              Start your 14-day free trial
+              {user ? "Go to your dashboard" : "Start your 14-day free trial"}
             </Link>
             <a href="#pricing" className="font-semibold underline decoration-brand-400 decoration-2 underline-offset-4 hover:text-brand-700">
               See pricing
             </a>
           </div>
-          <p className="mt-5 text-sm text-stone-500">No card needed. Cancel anytime.</p>
+          {!user && <p className="mt-5 text-sm text-stone-500">No card needed. Cancel anytime.</p>}
         </div>
         <ReceiptStack />
       </section>
@@ -90,7 +100,10 @@ export default function Home() {
             <h2 className="mt-4 text-4xl font-semibold sm:text-5xl">Plans that grow with you</h2>
             <p className="mt-4 text-stone-600">Every plan starts with a 14-day free trial.</p>
           </div>
-          <PricingTable onChoose={() => router.push("/register")} actionLabel={() => "Start free trial"} />
+          <PricingTable
+            onChoose={() => router.push(user ? "/settings/billing" : "/register")}
+            actionLabel={() => (user ? "Choose this plan" : "Start free trial")}
+          />
         </div>
       </section>
 
@@ -101,8 +114,8 @@ export default function Home() {
           </h2>
           <div className="lg:text-right">
             <p className="text-paper/75">Set up in under a minute and try every feature free for 14 days.</p>
-            <Link href="/register" className="mt-6 inline-block rounded-md border border-ink bg-brand-400 px-6 py-3.5 font-semibold text-ink shadow-hard-sm hover:bg-brand-300">
-              Start your free trial
+            <Link href={user ? "/dashboard" : "/register"} className="mt-6 inline-block rounded-md border border-ink bg-brand-400 px-6 py-3.5 font-semibold text-ink shadow-hard-sm hover:bg-brand-300">
+              {user ? "Go to your dashboard" : "Start your free trial"}
             </Link>
           </div>
         </div>
