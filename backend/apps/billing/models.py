@@ -236,3 +236,24 @@ class ReconciliationItem(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class GatewaySetting(models.Model):
+    """Staff-managed routing for one payment gateway. Keys stay in the environment."""
+
+    class Scope(models.TextChoices):
+        LOCAL = "local", "Local"
+        INTERNATIONAL = "international", "International"
+        BOTH = "both", "Local and international"
+
+    name = models.CharField(max_length=20, unique=True)
+    enabled = models.BooleanField(default=False)
+    scope = models.CharField(max_length=13, choices=Scope.choices, default=Scope.BOTH)
+    priority = models.PositiveSmallIntegerField(default=100, help_text="Lower numbers are tried first.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("priority", "name")
+
+    def __str__(self):
+        return f"{self.name} ({self.scope})"

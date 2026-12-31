@@ -29,8 +29,23 @@ class ChargeResult:
 
 class BaseGateway:
     name = ""
+    label = ""
     base_url = ""
     timeout = 30
+    # Currencies this provider can charge. Routing never sends any other currency here.
+    currencies = ()
+    # Settings that must be non-empty before the gateway can take payments.
+    required_settings = ()
+
+    @classmethod
+    def missing_settings(cls):
+        from django.conf import settings
+
+        return [key for key in cls.required_settings if not getattr(settings, key, "")]
+
+    @classmethod
+    def is_configured(cls):
+        return not cls.missing_settings()
 
     def _headers(self):
         raise NotImplementedError

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/admin/reconciliation", label: "Reconciliation" },
   { href: "/admin/webhooks", label: "Webhooks" },
   { href: "/admin/plans", label: "Plans & prices" },
+  { href: "/admin/gateways", label: "Payment gateways" },
   { href: "/admin/audit", label: "Audit log" },
 ];
 

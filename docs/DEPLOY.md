@@ -57,6 +57,7 @@ Repository → **Settings → Environments → New environment** → `demo` (lat
 | `ACME_EMAIL` | Email for Let's Encrypt notices |
 | `APP_NAME` | `KVL SaaS` |
 | `GOOGLE_CLIENT_ID` | Optional |
+| `BILLING_LOCAL_CURRENCY` | Optional, default `NGN`. Payments in this currency count as local in Staff console → Payment gateways |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `DEFAULT_FROM_EMAIL` | Optional SMTP settings |
 
 ## 4. Deploy

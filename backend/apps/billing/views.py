@@ -18,7 +18,7 @@ from apps.orgs.permissions import OrgScopedMixin
 
 from . import services, tasks
 from .gateways import GatewayError, get_gateway
-from .models import Payment, Plan, Status, WebhookEvent
+from .models import Payment, Plan, Price, Status, WebhookEvent
 from .serializers import (
     PaymentSerializer,
     PlanSerializer,
@@ -42,6 +42,13 @@ class PlanListView(generics.ListAPIView):
     serializer_class = PlanSerializer
     pagination_class = None
     queryset = Plan.objects.filter(is_active=True).prefetch_related("prices")
+
+    def get_serializer_context(self):
+        # Only show prices in currencies that an enabled gateway can charge.
+        from .routing import payable_currencies
+
+        currencies = Price.objects.filter(is_active=True).values_list("currency", flat=True).distinct()
+        return {**super().get_serializer_context(), "currencies": payable_currencies(currencies)}
 
 
 class SubscriptionView(OrgScopedMixin, APIView):

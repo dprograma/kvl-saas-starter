@@ -9,6 +9,10 @@ from .base import BaseGateway, ChargeResult, GatewayError
 
 class PaystackGateway(BaseGateway):
     name = "paystack"
+    label = "Paystack"
+    # USD and the others work only once Paystack has enabled them on your account.
+    currencies = ("NGN", "GHS", "ZAR", "KES", "USD")
+    required_settings = ("PAYSTACK_SECRET_KEY",)
     base_url = "https://api.paystack.co"
 
     def _headers(self):

@@ -17,6 +17,9 @@ def to_minor(amount):
 
 class FlutterwaveGateway(BaseGateway):
     name = "flutterwave"
+    label = "Flutterwave"
+    currencies = ("NGN", "USD", "GBP", "EUR", "GHS", "KES", "ZAR", "UGX", "TZS", "RWF", "XAF", "XOF")
+    required_settings = ("FLUTTERWAVE_SECRET_KEY", "FLUTTERWAVE_WEBHOOK_HASH")
     base_url = "https://api.flutterwave.com/v3"
 
     def _headers(self):
