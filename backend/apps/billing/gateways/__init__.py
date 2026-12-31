@@ -8,10 +8,12 @@ Payment gateways. See billing/routing.py for how a gateway is picked.
 from .base import BaseGateway, ChargeResult, GatewayError
 from .flutterwave import FlutterwaveGateway
 from .paystack import PaystackGateway
+from .stripe import StripeGateway
 
 GATEWAYS = {
     PaystackGateway.name: PaystackGateway,
     FlutterwaveGateway.name: FlutterwaveGateway,
+    StripeGateway.name: StripeGateway,
 }
 
 

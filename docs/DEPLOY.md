@@ -45,6 +45,7 @@ Repository → **Settings → Environments → New environment** → `demo` (lat
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Test keys for `demo`, live keys for `production` |
 | `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_PUBLIC_KEY` | Same |
 | `FLUTTERWAVE_WEBHOOK_HASH` | Any random string; enter the same in the Flutterwave dashboard |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Optional. From the Stripe dashboard; the webhook secret starts with `whsec_` |
 | `EMAIL_HOST_PASSWORD` | SMTP password (optional) |
 
 **Variables** (not secret)
@@ -85,6 +86,7 @@ Then set the webhook URLs in the gateway dashboards:
 
 - Paystack → Settings → API Keys & Webhooks: `https://<DOMAIN>/api/billing/webhooks/paystack/`
 - Flutterwave → Settings → Webhooks: `https://<DOMAIN>/api/billing/webhooks/flutterwave/` with your secret hash
+- Stripe (optional) → Developers → Webhooks: `https://<DOMAIN>/api/billing/webhooks/stripe/`, events `checkout.session.completed`, `payment_intent.succeeded` and `payment_intent.payment_failed`. Then switch Stripe on in Staff console → Payment gateways.
 
 Useful commands on the server:
 
