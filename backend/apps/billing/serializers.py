@@ -17,7 +17,9 @@ class PlanSerializer(serializers.ModelSerializer):
         fields = ("code", "name", "description", "features", "limits", "prices")
 
     def get_prices(self, obj):
-        return PriceSerializer([p for p in obj.prices.all() if p.is_active], many=True).data
+        currencies = self.context.get("currencies")
+        prices = [p for p in obj.prices.all() if p.is_active and (currencies is None or p.currency in currencies)]
+        return PriceSerializer(prices, many=True).data
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):

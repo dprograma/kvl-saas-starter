@@ -18,3 +18,14 @@ class IsSuperuser(IsStaff):
 
     def has_permission(self, request, view):
         return super().has_permission(request, view) and request.user.is_superuser
+
+
+class IsSuperuserToChange(IsStaff):
+    """Staff can read; only a superuser can change."""
+
+    message = "Only a superuser can change this."
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        return request.method in ("GET", "HEAD", "OPTIONS") or request.user.is_superuser

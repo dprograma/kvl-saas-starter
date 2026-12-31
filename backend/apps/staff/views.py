@@ -21,8 +21,10 @@ from apps.accounts.services import send_password_reset_email, send_verification_
 from apps.audit import services as audit
 from apps.audit.models import AuditLog
 from apps.billing import reconcile, services
-from apps.billing.gateways import GatewayError, get_gateway
+from apps.billing import routing
+from apps.billing.gateways import GATEWAYS, GatewayError, get_gateway
 from apps.billing.models import (
+    GatewaySetting,
     Payment,
     Plan,
     Price,
@@ -37,7 +39,7 @@ from apps.core.idempotency import idempotent
 from apps.orgs.models import Organization
 
 from . import serializers as s
-from .permissions import IsStaff, IsSuperuser
+from .permissions import IsStaff, IsSuperuser, IsSuperuserToChange
 
 
 def error(code, message, http_status=400):
@@ -586,3 +588,85 @@ class PriceOptions(StaffView):
     def get(self, request):
         prices = Price.objects.filter(is_active=True, plan__is_active=True).select_related("plan")
         return Response([{"id": p.id, "label": s.price_label(p), "currency": p.currency} for p in prices])
+
+
+# --- Payment gateways ---------------------------------------------------------------------------
+
+def _gateway_overview():
+    routing.ensure_settings()
+    rows = list(GatewaySetting.objects.all())
+    active = dict(
+        Subscription.objects.exclude(status=Status.EXPIRED).exclude(gateway="")
+        .values_list("gateway").annotate(n=Count("id"))
+    )
+    gateways = []
+    for row in rows:
+        cls = GATEWAYS.get(row.name)
+        gateways.append({
+            "name": row.name,
+            "label": cls.label if cls else row.name,
+            "installed": cls is not None,
+            "enabled": row.enabled,
+            "scope": row.scope,
+            "priority": row.priority,
+            "currencies": list(cls.currencies) if cls else [],
+            "configured": bool(cls and cls.is_configured()),
+            "missing_settings": cls.missing_settings() if cls else [],
+            "active_subscriptions": active.get(row.name, 0),
+            "updated_at": row.updated_at,
+        })
+    currencies = sorted(set(Price.objects.filter(is_active=True, plan__is_active=True).values_list("currency", flat=True)))
+    route = [
+        {"currency": c, "scope": routing.scope_for(c), "gateway": routing.pick_gateway(c, rows)}
+        for c in currencies
+    ]
+    return {"local_currency": routing.local_currency(), "gateways": gateways, "routing": route}
+
+
+class GatewayList(StaffView):
+    def get(self, request):
+        return Response(_gateway_overview())
+
+
+class GatewayDetail(APIView):
+    """Switch a gateway on or off and set its scope and priority. Superusers only."""
+
+    permission_classes = [IsSuperuserToChange]
+    FIELDS = ("enabled", "scope", "priority")
+
+    def patch(self, request, name):
+        routing.ensure_settings()
+        row = get_object_or_404(GatewaySetting, name=name)
+        cls = GATEWAYS.get(name)
+        before = audit.snapshot(row, self.FIELDS)
+        data = request.data
+        if "scope" in data:
+            if data["scope"] not in GatewaySetting.Scope.values:
+                return error("scope", "Choose local, international or both.")
+            row.scope = data["scope"]
+        if "priority" in data:
+            try:
+                priority = int(data["priority"])
+            except (TypeError, ValueError):
+                priority = -1
+            if not 0 <= priority <= 1000:
+                return error("priority", "Priority must be a whole number from 0 to 1000.")
+            row.priority = priority
+        if "enabled" in data:
+            enabled = data["enabled"] in (True, "true", "1", 1)
+            if enabled and not cls:
+                return error("not_installed", f"{name} has no adapter installed in this codebase.")
+            if enabled and not cls.is_configured():
+                missing = ", ".join(cls.missing_settings())
+                return error("not_configured", f"Add {missing} to the server's environment and redeploy before switching {cls.label} on.")
+            row.enabled = enabled
+        row.save()
+        changes = audit.diff(row, before, self.FIELDS)
+        if changes:
+            audit.record("staff.gateway_updated", target=row, message=cls.label if cls else name, changes=changes)
+        result = _gateway_overview()
+        result["warnings"] = [
+            f"No enabled gateway can take {r['currency']} payments, so those prices are hidden from the pricing page."
+            for r in result["routing"] if not r["gateway"]
+        ]
+        return Response(result)

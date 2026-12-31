@@ -162,10 +162,9 @@ FLUTTERWAVE_PUBLIC_KEY = env("FLUTTERWAVE_PUBLIC_KEY", "")
 FLUTTERWAVE_WEBHOOK_HASH = env("FLUTTERWAVE_WEBHOOK_HASH", "")
 # Key used to encrypt saved card authorisations at rest (Fernet, base64).
 BILLING_TOKEN_KEY = env("BILLING_TOKEN_KEY", "")
-# Gateway per currency, e.g. "NGN:paystack,USD:flutterwave".
-BILLING_GATEWAY_BY_CURRENCY = dict(
-    pair.split(":") for pair in env_list("BILLING_GATEWAY_BY_CURRENCY", "NGN:paystack,USD:flutterwave,GHS:paystack")
-)
+# Payments in this currency count as "local"; every other currency is "international".
+# Which gateway handles each is set in Staff console → Payment gateways.
+BILLING_LOCAL_CURRENCY = env("BILLING_LOCAL_CURRENCY", "NGN")
 BILLING_TRIAL_DAYS = int(env("BILLING_TRIAL_DAYS", "14"))
 # Days after a failed renewal on which to retry the charge.
 BILLING_RETRY_SCHEDULE_DAYS = [int(d) for d in env_list("BILLING_RETRY_SCHEDULE_DAYS", "1,3,5,7")]

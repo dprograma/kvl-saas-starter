@@ -185,3 +185,24 @@ export function when(iso: string | null | undefined) {
 export function money(minor: number, currency: string) {
   return new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 2 }).format(minor / 100);
 }
+
+export type GatewayScope = "local" | "international" | "both";
+export type AdminGateway = {
+  name: string;
+  label: string;
+  installed: boolean;
+  enabled: boolean;
+  scope: GatewayScope;
+  priority: number;
+  currencies: string[];
+  configured: boolean;
+  missing_settings: string[];
+  active_subscriptions: number;
+  updated_at: string;
+};
+export type GatewayOverview = {
+  local_currency: string;
+  gateways: AdminGateway[];
+  routing: { currency: string; scope: "local" | "international"; gateway: string | null }[];
+  warnings?: string[];
+};

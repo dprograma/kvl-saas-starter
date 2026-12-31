@@ -26,4 +26,6 @@ urlpatterns = [
     path("plans/<int:pk>/prices/", v.PriceCreate.as_view()),
     path("prices/", v.PriceOptions.as_view()),
     path("prices/<int:pk>/", v.PriceDetail.as_view()),
+    path("gateways/", v.GatewayList.as_view()),
+    path("gateways/<str:name>/", v.GatewayDetail.as_view()),
 ]
