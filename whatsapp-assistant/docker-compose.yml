@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 8080
+      TRUST_PROXY: "1"
+    volumes:
+      - shop-data:/app/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, for example shop.example.com}
+    command: sh -c 'caddy reverse-proxy --from "$$DOMAIN" --to app:8080'
+    volumes:
+      - caddy-data:/data
+    depends_on: [app]
+volumes:
+  shop-data:
+  caddy-data:

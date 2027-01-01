@@ -1,0 +1,78 @@
+KVL Sales Assistant for WhatsApp: Software Licence
+Copyright (c) 2027 KVL Systems and Solutions Limited. All rights reserved.
+
+This software (the "Software") is sold, not given away. By downloading, copying or
+using it you agree to these terms. If you do not agree, do not use the Software.
+
+1. LICENCE TYPES
+
+   Your purchase receipt states which licence you bought.
+
+   (a) Single Shop Licence: you may run the Software for ONE (1) business, your
+       own or one client's.
+
+   (b) Agency Licence: you may install and run the Software for an UNLIMITED
+       number of businesses, yours and your clients', and charge them for it.
+
+   An "End Product" is an installation of the Software running for a business,
+   with any changes you made to it.
+
+2. WHAT YOU MAY DO (both licences)
+
+   - Use, copy and modify the Software as needed to build and run your End Products.
+   - Deploy End Products on as many servers and environments as they need.
+   - Charge your own customers to use your End Products.
+   - Let your employees and contractors work on the Software for your End Products.
+
+3. WHAT YOU MAY NOT DO
+
+   - Resell, sublicense, share, publish or give away the Software or any substantial
+     part of its source code, modified or not, whether free or paid.
+   - Sell or distribute it as a script, template, kit or similar product. Charging a
+     client to set up and run their own installation is allowed under (b).
+   - Put the source code in a public repository or any place others can download it.
+   - Remove or alter this licence or the copyright notices in the source files.
+   - Transfer your licence to someone else without written permission from
+     KVL Systems and Solutions Limited.
+
+   A client who receives an End Product you built may use and modify that End
+   Product's code for that End Product only, under these same restrictions.
+
+4. THIRD-PARTY COMPONENTS
+
+   The Software has no bundled third-party code. It runs on Node.js and, in the
+   supplied Docker setup, Caddy, which keep their own licences. WhatsApp is a
+   trademark of Meta and Paystack is a trademark of Paystack. KVL is not affiliated
+   with or endorsed by either, and your use of their services is under their terms.
+
+5. UPDATES AND SUPPORT
+
+   Updates and support are provided as described on the page where you bought the
+   Software. KVL Systems and Solutions Limited has no other obligation to provide them.
+
+6. NO WARRANTY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NON-INFRINGEMENT. You are responsible for reviewing, testing and
+   securing any End Product you deploy, including its handling of payments and
+   personal data and its compliance with the laws that apply to you.
+
+7. LIMITATION OF LIABILITY
+
+   To the fullest extent permitted by law, KVL Systems and Solutions Limited will
+   not be liable for any indirect, incidental or consequential damages, or for lost
+   profits, revenue or data, arising from the Software. Its total liability will
+   not exceed the amount you paid for your licence.
+
+8. TERMINATION
+
+   This licence ends automatically if you break its terms. You must then stop using
+   the Software and delete all copies, except End Products already delivered to
+   clients in good faith before the breach.
+
+9. GOVERNING LAW
+
+   These terms are governed by the laws of the Federal Republic of Nigeria.
+
+Questions or extended licensing: contact KVL Systems and Solutions Limited.

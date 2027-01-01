@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shop console</title>
+<link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css"></head><body>
+<div id="login" class="center" hidden><form class="card" id="f-login"><h1>Shop console</h1><label>Password<input id="password" type="password" autocomplete="current-password" required></label><p class="err" id="login-err" role="alert"></p><button class="main">Sign in</button></form></div>
+<div id="app" hidden>
+<header><h1 id="shop"></h1><nav id="nav" aria-label="Sections"></nav><button id="logout" class="quiet">Sign out</button></header>
+<p id="notice" role="status" hidden></p>
+<main>
+<section id="orders"><div class="nums" id="nums"></div><div class="head"><h2>Orders</h2><a class="btn" href="/api/orders.csv">Download for Excel</a></div><div id="order-list"></div></section>
+<section id="chats"><div class="split"><div id="chat-list"></div><div id="chat" class="phone" hidden></div></div></section>
+<section id="products"><div class="head"><h2>Products</h2></div><p class="sub">The assistant recognises a product by the words in its name, so give each one a word that no other product uses.</p><form id="f-product" class="inline"><label>Name<input id="p-name" maxlength="60" placeholder="Ankara, 6 yards" required></label><label>Price (₦)<input id="p-price" inputmode="numeric" required></label><label>In stock<input id="p-stock" inputmode="numeric" required></label><button class="main" id="p-save">Add product</button><button type="button" id="p-cancel" hidden>Cancel</button></form><p class="err" id="p-err" role="alert"></p><div id="product-list"></div></section>
+<section id="details"><h2>Shop details</h2><p class="sub">The assistant answers customers with exactly these words.</p><form id="f-shop" class="stack"></form></section>
+<section id="practice"><h2>Practice chat</h2><p class="sub">Type as a customer. Nothing is sent to WhatsApp, no money moves, and your stock stays the same.</p><div id="test" class="phone"></div></section>
+<section id="setup"><h2>Connect WhatsApp and Paystack</h2><div id="setup-list"></div><button class="main" id="check">Test the connections</button><div id="check-out"></div></section>
+</main></div>
+<script src="/console.js"></script></body></html>

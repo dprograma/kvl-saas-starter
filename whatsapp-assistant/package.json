@@ -1,0 +1,8 @@
+{
+  "name": "kvl-whatsapp-sales-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node --disable-warning=ExperimentalWarning app/server.js", "test": "node --disable-warning=ExperimentalWarning --test tests/engine.test.js tests/app.test.js" }
+}
