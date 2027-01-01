@@ -5,6 +5,8 @@ os.environ.setdefault("DJANGO_DEBUG", "1")
 os.environ.setdefault("PAYSTACK_SECRET_KEY", "sk_test_dummy")
 os.environ.setdefault("FLUTTERWAVE_SECRET_KEY", "FLWSECK_TEST-dummy")
 os.environ.setdefault("FLUTTERWAVE_WEBHOOK_HASH", "test-hash")
+os.environ.setdefault("STRIPE_SECRET_KEY", "sk_test_dummy_stripe")
+os.environ.setdefault("STRIPE_WEBHOOK_SECRET", "whsec_test")
 os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "1")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "sqlite://:memory:")
 

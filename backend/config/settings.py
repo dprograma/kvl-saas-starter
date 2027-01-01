@@ -160,6 +160,9 @@ PAYSTACK_PUBLIC_KEY = env("PAYSTACK_PUBLIC_KEY", "")
 FLUTTERWAVE_SECRET_KEY = env("FLUTTERWAVE_SECRET_KEY", "")
 FLUTTERWAVE_PUBLIC_KEY = env("FLUTTERWAVE_PUBLIC_KEY", "")
 FLUTTERWAVE_WEBHOOK_HASH = env("FLUTTERWAVE_WEBHOOK_HASH", "")
+# Optional. Stripe needs an account in a country Stripe supports (not Nigeria).
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", "")
 # Key used to encrypt saved card authorisations at rest (Fernet, base64).
 BILLING_TOKEN_KEY = env("BILLING_TOKEN_KEY", "")
 # Payments in this currency count as "local"; every other currency is "international".

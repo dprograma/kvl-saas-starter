@@ -41,6 +41,8 @@ jobs:
           FLUTTERWAVE_SECRET_KEY: ${{ secrets.FLUTTERWAVE_SECRET_KEY }}
           FLUTTERWAVE_PUBLIC_KEY: ${{ secrets.FLUTTERWAVE_PUBLIC_KEY }}
           FLUTTERWAVE_WEBHOOK_HASH: ${{ secrets.FLUTTERWAVE_WEBHOOK_HASH }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           for name in DOMAIN ACME_EMAIL DJANGO_SECRET_KEY POSTGRES_PASSWORD BILLING_TOKEN_KEY PAYSTACK_SECRET_KEY; do
@@ -62,6 +64,8 @@ jobs:
             echo "FLUTTERWAVE_SECRET_KEY=$FLUTTERWAVE_SECRET_KEY"
             echo "FLUTTERWAVE_PUBLIC_KEY=$FLUTTERWAVE_PUBLIC_KEY"
             echo "FLUTTERWAVE_WEBHOOK_HASH=$FLUTTERWAVE_WEBHOOK_HASH"
+            echo "STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY"
+            echo "STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET"
             if [ -n "$EMAIL_HOST" ]; then
               echo "EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend"
               echo "EMAIL_HOST=$EMAIL_HOST"
