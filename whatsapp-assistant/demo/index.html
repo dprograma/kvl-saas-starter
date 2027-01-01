@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shop assistant demo</title>
+<meta name="claude:search" content="An interactive demo of a chat sales assistant for a small shop. One side is the customer's chat, where you type an order and go through a pretend payment. The other side is the owner's screen with sales, orders, alerts and stock. You can change the shop name, products and prices. Deep indigo with coral accents. Similar to an order bot or chat commerce mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--indigo:#2a1f7a;--deep:#1c1457;--pale:#ebe8fb;--ink:#1b1733;--mute:#5d5878;--coral:#ff5c43;--line:#dcd8ee;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--indigo);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",Figtree,sans-serif;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 16px;font-weight:600;background:var(--pale);color:var(--deep)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.main{background:var(--coral);color:#2b0a04}
+#app{height:100%;display:flex;flex-direction:column;background:radial-gradient(circle at 12px 12px,#ffffff14 3px,transparent 4px) 0 0/24px 24px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px max(16px,4vw);color:#fff;background:var(--deep)}
+header h1{font-size:24px}header p{margin:2px 0 0;font-size:14px;color:#d5cff5}
+header div+div{display:flex;gap:8px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;max-width:1240px;width:100%;margin:0 auto;padding:22px max(16px,3vw)}
+#chat,#owner,#setup{min-height:0;border-radius:18px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+#chat{border:7px solid #0f0a33;border-radius:30px}
+.bar{display:flex;gap:12px;align-items:center;padding:12px 16px;background:var(--indigo);color:#fff}
+.bar h2{font-size:18px}.bar span{font-size:13px;color:#d5cff5}
+.face{flex:none;width:40px;height:40px;border-radius:50%;background:var(--coral);color:#2b0a04;display:grid;place-items:center;font:700 19px "Familjen Grotesk",sans-serif}
+#log{flex:1;overflow-y:auto;padding:16px 12px;background:var(--pale);display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;padding:9px 13px;border-radius:4px 14px 14px;background:#fff;white-space:pre-line;overflow-wrap:anywhere;align-self:flex-start}
+.m.c{align-self:flex-end;background:var(--indigo);color:#fff;border-radius:14px 4px 14px 14px}
+.m.o{background:#ffe3dd}.m small{display:block;font-size:13px;color:var(--mute)}
+.m button{display:block;width:100%;margin-top:10px}
+#quick{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;background:var(--pale)}#quick:empty{display:none}
+#quick button{background:#fff;color:var(--indigo);border:1px solid var(--indigo);padding:6px 12px;font-size:15px}
+form.send button{flex:none}form.send{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+input,textarea{width:100%;min-height:44px;border:1px solid #a9a3c6;border-radius:10px;padding:9px 12px;background:#fff;font-size:16px}
+#owner>div:last-child,#setup form{overflow-y:auto;padding:20px;flex:1}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.nums b{display:block;font:700 clamp(22px,3vw,34px)/1.1 "Familjen Grotesk",sans-serif;color:var(--indigo)}
+.nums span,.sub{font-size:14px;color:var(--mute)}
+#owner h3{font-size:18px;margin:20px 0 8px}
+.alert{background:#ffe3dd;border-radius:12px;padding:14px;margin-top:18px}.alert p{margin:4px 0 10px}
+.alert form{display:flex;flex-wrap:wrap;gap:8px}.alert input{flex:1 1 180px;width:auto}
+.ord{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.ord p{margin:2px 0 0;font-size:15px;white-space:pre-line}.ord>div:first-child{flex:1 1 220px}
+.ord>div:last-child{text-align:right}.ord strong{font-size:18px}
+.stock{display:grid;grid-template-columns:minmax(0,1fr) 30% 64px;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.stock i{height:10px;border-radius:5px;background:var(--pale);overflow:hidden}.stock i b{display:block;height:100%;background:var(--indigo)}
+.stock.low i b{background:var(--coral)}.stock span:last-child{text-align:right}
+#setup form{display:grid;gap:14px;align-content:start}#setup label{font-weight:600;display:grid;gap:5px}#setup label span{font-weight:400;font-size:14px;color:var(--mute)}
+#setup textarea{min-height:112px;resize:vertical}.row{display:flex;flex-wrap:wrap;gap:8px}#err{color:#a3210b;font-weight:600;margin:0}
+dialog{border:0;border-radius:18px;padding:22px;width:min(370px,calc(100vw - 32px));color:var(--ink);background:#fff}dialog::backdrop{background:#0f0a33b8}
+dialog h2{font-size:22px}dialog .sum{font:700 36px "Familjen Grotesk",sans-serif;margin:10px 0}dialog button{width:100%;margin-top:8px}
+nav{display:none}[hidden]{display:none!important}
+@media(max-width:819px){main{display:block;padding:0}#chat,#owner,#setup{height:100%;border:0;border-radius:0}
+body:not([data-tab=chat]) #chat,body:not([data-tab=owner]) #owner,body:not([data-tab=setup]) #setup{display:none}
+header{padding:10px 16px}header h1{font-size:19px}header p{font-size:13px}#edit{display:none}.ord>div:last-child{text-align:left}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep)}nav button{background:none;color:#d5cff5;border-radius:0;min-height:52px;padding:6px}
+nav button[aria-pressed=true]{color:#fff;box-shadow:inset 0 3px var(--coral)}nav b{background:var(--coral);color:#2b0a04;border-radius:10px;padding:1px 7px;font-size:13px}}
+@media(min-width:820px){body[data-tab=setup] #owner,body:not([data-tab=setup]) #setup{display:none}}
+</style></head><body data-tab="chat">
+<div id="app">
+<header><div><h1>Shop assistant demo</h1><p>Sample shop. Not connected to WhatsApp, and no real money moves.</p></div>
+<div><button id="play" class="main">Play a full order</button><button id="reset">Start again</button><button id="edit">Change shop</button></div></header>
+<main>
+<section id="chat" aria-label="Customer chat"><div class="bar"><div class="face" id="face"></div><div><h2 id="shop"></h2><span id="status"></span></div></div>
+<div id="log" role="log" aria-live="polite" tabindex="0"></div><div id="quick"></div>
+<form class="send" id="send"><input id="msg" autocomplete="off" aria-label="Message from the customer" placeholder="Type as the customer"><button class="main">Send</button></form></section>
+<section id="owner" aria-label="Owner screen"><div class="bar"><div><h2>What the owner sees</h2><span>Updates as the customer chats</span></div></div>
+<div><div class="nums" id="nums"></div><div id="alert"></div><h3>Orders</h3><div id="orders"></div><h3>Stock</h3><div id="stock"></div></div></section>
+<section id="setup" aria-label="Change shop"><div class="bar"><div><h2>Make it their shop</h2><span>Saved in this browser only</span></div></div>
+<form id="cfg"><div><b>Start from an example</b><div class="row" id="presets" style="margin-top:6px"></div></div>
+<label>Shop name<input id="f-name" maxlength="40"></label>
+<label>Products<span>One per line: name | price | how many in stock</span><textarea id="f-products"></textarea></label>
+<label>Delivery areas<span>One per line: area | fee</span><textarea id="f-areas"></textarea></label>
+<label>Opening hours<input id="f-hours"></label><label>Location<input id="f-location"></label><label>Returns<input id="f-returns"></label><label>When orders go out<input id="f-delivery"></label>
+<p id="err" role="alert"></p><div class="row"><button class="main">Save and restart demo</button><button type="button" id="close">Close</button></div></form></section>
+</main>
+<nav aria-label="Views"><button data-t="chat">Customer</button><button data-t="owner">Owner <b id="badge" hidden></b></button><button data-t="setup">Change shop</button></nav>
+</div>
+<dialog id="pay" aria-labelledby="payh"><h2 id="payh">Pretend payment page</h2><p class="sub" id="payfor"></p><div class="sum" id="paysum"></div>
+<p class="sub">In the live version this is a Paystack page. Choose what happens:</p>
+<button class="main" id="ok">Payment succeeds</button><button id="bad">Payment fails</button><button id="later">Close without paying</button></dialog>
+<script src="shops.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>
